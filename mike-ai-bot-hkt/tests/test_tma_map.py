@@ -11,6 +11,26 @@ from tests.test_admin_api_places import KATA_MAPS, PROMTEP_MAPS, authed_client
 from tma_map import has_coordinates, list_map_pins, map_pin, maps_browser_key
 
 
+@pytest.fixture(autouse=True)
+def _admin_jwt_secret(monkeypatch):
+    monkeypatch.setenv("ADMIN_JWT_SECRET", "test-admin-jwt-secret-at-least-32-chars")
+
+
+def _mounted_paths(routes) -> set[str]:
+    paths: set[str] = set()
+    for route in routes:
+        path = getattr(route, "path", None)
+        if isinstance(path, str):
+            paths.add(path)
+        contexts = getattr(route, "effective_route_contexts", None)
+        if callable(contexts):
+            for context in contexts():
+                context_path = getattr(context, "path", None)
+                if isinstance(context_path, str):
+                    paths.add(context_path)
+    return paths
+
+
 def _place(**overrides) -> Place:
     fields = dict(
         id=uuid4(),
@@ -33,7 +53,7 @@ def test_map_route_is_mounted():
     from admin_api.app import create_app
 
     app = create_app(store=object(), storage=None)
-    paths = {route.path for route in app.routes}
+    paths = _mounted_paths(app.routes)
     assert "/api/map" in paths
     assert "/api/places/{place_id}/maps" in paths
 

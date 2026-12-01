@@ -14,6 +14,17 @@ PROMTEP_MAPS = (
     "https://www.google.com/maps/place/Promthep+Cape/"
     "@7.7600,98.3000,17z/data=!4m6!3m5!1s0x0!8m2!3d7.7622!4d98.3055"
 )
+BANGKOK = timezone(timedelta(hours=7))
+
+
+def future_moment(*, days: int, hour: int = 10, minute: int = 0) -> datetime:
+    return (datetime.now(BANGKOK) + timedelta(days=days)).replace(
+        hour=hour, minute=minute, second=0, microsecond=0
+    )
+
+
+def future_bangkok(*, days: int, hour: int = 10, minute: int = 0) -> str:
+    return future_moment(days=days, hour=hour, minute=minute).isoformat(timespec="seconds")
 
 
 @pytest.fixture(autouse=True)
@@ -40,7 +51,7 @@ async def authed_client(store):
 @requires_db
 @pytest.mark.asyncio
 async def test_admin_can_schedule_a_broadcast_and_see_it_listed(store):
-    scheduled_at = "2026-12-01T10:00:00+07:00"
+    scheduled_at = future_bangkok(days=2)
     async with authed_client(store) as client:
         created = await client.post(
             "/api/broadcasts",
@@ -81,7 +92,7 @@ async def test_admin_cannot_schedule_a_broadcast_without_text(store):
     async with authed_client(store) as client:
         created = await client.post(
             "/api/broadcasts",
-            json={"text": "   ", "scheduled_at": "2026-12-01T10:00:00+07:00"},
+            json={"text": "   ", "scheduled_at": future_bangkok(days=2)},
         )
         assert created.status_code == 400
 
@@ -99,7 +110,7 @@ async def test_admin_can_schedule_a_broadcast_with_a_partner_link(store):
             "/api/broadcasts",
             json={
                 "text": "Загляни на дайвинг",
-                "scheduled_at": "2026-12-01T10:00:00+07:00",
+                "scheduled_at": future_bangkok(days=2),
                 "button_url": partner_url,
                 "button_label": "Посетить дайвинг",
             },
@@ -124,7 +135,7 @@ async def test_admin_can_schedule_a_broadcast_with_a_google_link_that_has_no_pin
             "/api/broadcasts",
             json={
                 "text": "Смотри место",
-                "scheduled_at": "2026-12-01T10:00:00+07:00",
+                "scheduled_at": future_bangkok(days=2),
                 "button_url": maps_url,
             },
         )
@@ -145,7 +156,7 @@ async def test_admin_cannot_schedule_a_broadcast_with_a_non_http_link(store):
             "/api/broadcasts",
             json={
                 "text": "Загляни на дайвинг",
-                "scheduled_at": "2026-12-01T10:00:00+07:00",
+                "scheduled_at": future_bangkok(days=2),
                 "button_url": "t.me/credodiving",
                 "button_label": "Посетить дайвинг",
             },
@@ -164,7 +175,7 @@ async def test_broadcast_without_a_link_has_no_button(store):
     async with authed_client(store) as client:
         created = await client.post(
             "/api/broadcasts",
-            json={"text": "Как вам Пхукет?", "scheduled_at": "2026-12-01T10:00:00+07:00"},
+            json={"text": "Как вам Пхукет?", "scheduled_at": future_bangkok(days=2)},
         )
         assert created.status_code == 201
         body = created.json()
@@ -185,7 +196,7 @@ async def test_blank_button_label_defaults_to_open_label(store):
             "/api/broadcasts",
             json={
                 "text": "Загляни на мыс",
-                "scheduled_at": "2026-12-01T10:00:00+07:00",
+                "scheduled_at": future_bangkok(days=2),
                 "button_url": PROMTEP_MAPS,
                 "button_label": "  ",
             },
@@ -199,17 +210,18 @@ async def test_blank_button_label_defaults_to_open_label(store):
 @requires_db
 @pytest.mark.asyncio
 async def test_admin_can_edit_a_scheduled_broadcast(store):
+    edited_at = future_bangkok(days=3, hour=11, minute=30)
     async with authed_client(store) as client:
         created = await client.post(
             "/api/broadcasts",
-            json={"text": "Как вам Пхукет?", "scheduled_at": "2026-12-01T10:00:00+07:00"},
+            json={"text": "Как вам Пхукет?", "scheduled_at": future_bangkok(days=2)},
         )
         broadcast_id = created.json()["id"]
         edited = await client.patch(
             f"/api/broadcasts/{broadcast_id}",
             json={
                 "text": "Новый текст",
-                "scheduled_at": "2026-12-02T11:30:00+07:00",
+                "scheduled_at": edited_at,
                 "button_url": PROMTEP_MAPS,
                 "button_label": "На карте",
             },
@@ -217,7 +229,7 @@ async def test_admin_can_edit_a_scheduled_broadcast(store):
         assert edited.status_code == 200
         body = edited.json()
         assert body["text"] == "Новый текст"
-        assert body["scheduled_at"] == "2026-12-02T11:30:00+07:00"
+        assert body["scheduled_at"] == edited_at
         assert body["button_url"] == PROMTEP_MAPS
         assert body["button_label"] == "На карте"
         assert body["status"] == "scheduled"
@@ -234,7 +246,7 @@ async def test_admin_can_delete_a_scheduled_broadcast(store):
     async with authed_client(store) as client:
         created = await client.post(
             "/api/broadcasts",
-            json={"text": "Как вам Пхукет?", "scheduled_at": "2026-12-01T10:00:00+07:00"},
+            json={"text": "Как вам Пхукет?", "scheduled_at": future_bangkok(days=2)},
         )
         broadcast_id = created.json()["id"]
         deleted = await client.delete(f"/api/broadcasts/{broadcast_id}")
@@ -248,7 +260,7 @@ async def test_admin_can_delete_a_scheduled_broadcast(store):
 @requires_db
 @pytest.mark.asyncio
 async def test_started_broadcast_is_sent_and_cannot_be_changed(store):
-    scheduled_at = "2026-12-01T10:00:00+07:00"
+    scheduled_at = future_bangkok(days=2)
     async with authed_client(store) as client:
         created = await client.post(
             "/api/broadcasts",
@@ -264,7 +276,7 @@ async def test_started_broadcast_is_sent_and_cannot_be_changed(store):
 
         edited = await client.patch(
             f"/api/broadcasts/{broadcast_id}",
-            json={"text": "Другой текст", "scheduled_at": "2026-12-03T10:00:00+07:00"},
+            json={"text": "Другой текст", "scheduled_at": future_bangkok(days=4)},
         )
         assert edited.status_code == 409
 
