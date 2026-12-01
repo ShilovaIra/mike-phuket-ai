@@ -101,7 +101,7 @@ export const MAP_FILTERS = [
     empty: "Пока нет мест, где поесть",
   },
   { id: "excursions", label: "Экскурсии", slugs: ["excursion"], empty: "Пока нет мест" },
-  { id: "sights", label: "Достопримечательности", slugs: ["sight"], empty: "Пока нет мест" },
+  { id: "sights", label: "Достопримечательности", slugs: ["sight", "sights"], empty: "Пока нет мест" },
   { id: "exchange", label: "Обмен", slugs: ["exchange"], empty: "Пока нет мест" },
   { id: "vehicle", label: "Транспорт", slugs: ["vehicle"], empty: "Пока нет мест" },
 ];
