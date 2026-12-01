@@ -41,7 +41,7 @@ export const TOPICS = [
     type: "vehicle_rental",
     empty: "Пока нет партнёров по транспорту",
   },
-  { id: "property", label: "Недвижимость", kind: "chat", opener: "property" },
+  { id: "property", label: "Жильё", kind: "chat", opener: "property" },
   {
     id: "esim",
     label: "eSIM",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { topicByHash, topicView } from "./categories.mjs";
+import { TOPICS, topicByHash, topicView } from "./categories.mjs";
 
 const places = [
   {
@@ -77,6 +77,14 @@ const partners = [
 ];
 
 const saved = { places: ["beach"], partners: ["trip"] };
+
+test("housing stays a chat opener named Жильё", () => {
+  const property = TOPICS.find((topic) => topic.id === "property");
+  assert.equal(property.label, "Жильё");
+  assert.equal(property.kind, "chat");
+  assert.equal(property.opener, "property");
+  assert.equal(topicByHash("#property"), null);
+});
 
 test("a category hash resolves to its list, and chat topics stay off that screen", () => {
   assert.equal(topicByHash("#beaches").label, "Пляжи");
