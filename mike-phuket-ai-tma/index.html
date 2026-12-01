@@ -259,7 +259,7 @@
                 <div class="esim-benefit">
                   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M12 18h.01" /></svg>
                   <b>Без физической SIM</b>
-                  <p>Цифровая SIM-карта</p>
+                  <p>Цифровая SIM&#8209;карта</p>
                 </div>
                 <div class="esim-benefit">
                   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" /></svg>
@@ -531,10 +531,33 @@
           </nav>
         </section>
 
-        <section class="screen screen-tab" id="saved" aria-label="Избранное">
-          <header class="tab-head"><h1>Избранное</h1></header>
-          <div class="directory-scroll saved-directory" data-saved>
-            <p class="saved-empty" data-saved-empty>Пока ничего не сохранено</p>
+        <section class="screen screen-tab" id="saved" aria-label="Избранное" aria-busy="true">
+          <div class="saved-scroll" data-saved>
+            <header class="tab-head saved-head">
+              <h1>Избранное</h1>
+              <p class="saved-lead" data-saved-count hidden></p>
+            </header>
+            <div class="saved-loading" data-saved-loading aria-hidden="true">
+              <div class="saved-skeleton"></div>
+              <div class="saved-skeleton"></div>
+            </div>
+            <div class="saved-status" data-saved-error role="alert" hidden>
+              <p data-saved-error-text>Не удалось загрузить избранное</p>
+              <button class="saved-retry" type="button" data-saved-retry>Повторить</button>
+            </div>
+            <div class="saved-empty" data-saved-empty hidden>
+              <div class="saved-empty-art">
+                <svg class="saved-empty-mark" viewBox="0 0 76 76" width="76" height="76" aria-hidden="true">
+                  <path d="M16 24.5 28.5 18.5 38 24.5 47.5 18.5 60 24.5 60 54.5 47.5 60.5 38 54.5 28.5 60.5 16 54.5Z" fill="var(--saved-art)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+                  <path d="M28.5 18.5v42M47.5 18.5v42" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                  <path d="M38 45.2c0 0-5.6-3.5-5.6-6.8a3.15 3.15 0 0 1 5.6-2 3.15 3.15 0 0 1 5.6 2c0 3.3-5.6 6.8-5.6 6.8z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h2>Ваше путешествие начинается здесь</h2>
+              <p>Сохраняйте понравившиеся пляжи, рестораны и полезные сервисы, чтобы не потерять их во время поездки.</p>
+              <a class="saved-explore" href="#home">Исследовать Пхукет</a>
+            </div>
+            <div class="saved-list" data-saved-list hidden></div>
           </div>
           <nav class="tabs tabs-bar" aria-label="Разделы">
             <a class="tab" href="#home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>Главная</a>
@@ -702,7 +725,7 @@
       import { ESIM_TOPIC_ID, esimDestination, loadOffer, offerPlan, offerResult, openTrackedUrl } from "./esim.mjs";
       import { emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, MAP_FILTERS, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
       import { canSend, failureView, homeAsk, loadThread, postMessage, postOpener, replyBubbles, threadView, waitingView } from "./chat.mjs";
-      import { favouritesView, heartView, loadFavourites, openSession, setSaved } from "./favourites.mjs";
+      import { heartView, loadFavourites, openSession, savedScreen, setSaved, withoutFavourite } from "./favourites.mjs?v=66";
       import { descriptionParts } from "./description.mjs";
       import { profileView } from "./profile.mjs";
 
@@ -770,8 +793,15 @@
       var partnerBack = document.querySelector("[data-partner-back]");
       var partnerHeart = document.querySelector("[data-partner-save]");
       var partnerSaveError = document.querySelector("[data-partner-save-error]");
-      var savedList = document.querySelector("[data-saved]");
+      var savedScreenEl = document.getElementById("saved");
+      var savedCount = document.querySelector("[data-saved-count]");
+      var savedLoading = document.querySelector("[data-saved-loading]");
+      var savedError = document.querySelector("[data-saved-error]");
+      var savedErrorText = document.querySelector("[data-saved-error-text]");
       var savedEmpty = document.querySelector("[data-saved-empty]");
+      var savedList = document.querySelector("[data-saved-list]");
+      var favouritesState = initData ? "loading" : "ready";
+      var savedRowError = null;
       cover.addEventListener("error", function () {
         if (!cover.src.endsWith("empty_picture_placeholder.jpg")) {
           cover.src = "./assets/empty_picture_placeholder.jpg";
@@ -938,8 +968,22 @@
       function partnerIcon(type) {
         var body = PARTNER_ICONS[type];
         if (!body) return null;
+        return strokeIcon(body, 26);
+      }
+
+      var SAVED_ICONS = {
+        beach: '<path d="M12 13v7a2 2 0 0 0 4 0" /><path d="M12 2v2" /><path d="M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z" />',
+        food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />',
+        pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" />',
+        compass: '<circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />',
+        briefcase: '<path d="M12 12h.01" /><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /><path d="M22 13a18.15 18.15 0 0 1-20 0" /><rect width="20" height="14" x="2" y="6" rx="2" />',
+        sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" />',
+        chevron: '<path d="m9 18 6-6-6-6" />',
+      };
+
+      function strokeIcon(body, size) {
         var wrap = document.createElement("div");
-        wrap.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
         return wrap.firstElementChild;
       }
 
@@ -1328,20 +1372,293 @@
         renderDirectories();
       }
 
-      function renderSaved() {
-        var view = favouritesView(favouriteItems);
-        savedEmpty.hidden = !view.empty;
-        savedEmpty.textContent = "Пока ничего не сохранено";
-        savedList.querySelectorAll(".directory-row").forEach(function (node) { node.remove(); });
-        view.rows.forEach(function (row) {
-          savedList.appendChild(createDirectoryRow(row, "#saved"));
-        });
+      function openExternal(event, url) {
+        var href = externalUrl(url, window.location.origin);
+        event.currentTarget.href = href;
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if (tg && typeof tg.openLink === "function") {
+          event.preventDefault();
+          tg.openLink(href);
+        }
       }
 
-      function applyFavourites(items) {
-        favouriteItems = items;
-        favouritePlaces = items.filter(function (item) { return item.kind !== "partner"; });
-        favouritePartners = items.filter(function (item) { return item.kind === "partner"; });
+      function savedPhoto(mark, row, fallback) {
+        if (!row.imageUrl) {
+          fallback(mark);
+          return;
+        }
+        var image = document.createElement("img");
+        image.alt = "";
+        if (row.imageFit === "contain") image.className = "is-contain";
+        image.addEventListener("error", function () {
+          image.remove();
+          fallback(mark);
+        });
+        image.src = row.imageUrl;
+        mark.appendChild(image);
+      }
+
+      function placeFallback(row, mark) {
+        mark.appendChild(strokeIcon(SAVED_ICONS[row.icon] || SAVED_ICONS.pin, 28));
+      }
+
+      function serviceFallback(row, mark) {
+        var source = catalogPartners.find(function (partner) { return partner.id === row.id; });
+        var icon = source ? partnerIcon(source.type) : null;
+        mark.appendChild(icon || strokeIcon(SAVED_ICONS.briefcase, 26));
+      }
+
+      function savedHeart(row) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "saved-heart";
+        button.setAttribute("aria-pressed", "true");
+        button.setAttribute("aria-label", "Убрать из избранного");
+        button.appendChild(heartIcon());
+        button.addEventListener("click", function () {
+          removeFavourite(row);
+        });
+        return button;
+      }
+
+      function savedErrorLine() {
+        var error = document.createElement("p");
+        error.className = "saved-row-error";
+        error.hidden = true;
+        return error;
+      }
+
+      function openSavedPlace(row) {
+        var place = catalogPlaces.find(function (candidate) { return candidate.id === row.id; });
+        if (place) showPlace(place, "#saved");
+      }
+
+      function createSavedPlaceCard(row) {
+        var card = document.createElement("article");
+        card.className = "saved-place";
+        card.dataset.savedId = String(row.id);
+        card.dataset.savedKind = row.kind;
+
+        var body = document.createElement("div");
+        body.className = "saved-main";
+
+        var photoLink = document.createElement("a");
+        photoLink.className = "saved-photo-link";
+        photoLink.href = "#place";
+        photoLink.tabIndex = -1;
+        photoLink.setAttribute("aria-hidden", "true");
+        photoLink.addEventListener("click", function () { openSavedPlace(row); });
+        var photo = document.createElement("span");
+        photo.className = "saved-photo";
+        savedPhoto(photo, row, function (mark) { placeFallback(row, mark); });
+        photoLink.appendChild(photo);
+
+        var copy = document.createElement("span");
+        copy.className = "saved-copy";
+        var nameLink = document.createElement("a");
+        nameLink.className = "saved-name";
+        nameLink.href = "#place";
+        nameLink.addEventListener("click", function () { openSavedPlace(row); });
+        var title = document.createElement("b");
+        title.textContent = row.name;
+        var category = document.createElement("small");
+        category.textContent = row.subtitle;
+        nameLink.append(title, category);
+        copy.appendChild(nameLink);
+        if (row.mapsUrl) {
+          var maps = document.createElement("a");
+          maps.className = "saved-map";
+          maps.href = externalUrl(row.mapsUrl, window.location.origin);
+          maps.target = "_blank";
+          maps.rel = "noopener";
+          maps.setAttribute("aria-label", row.mapsLabel + ": " + row.name);
+          maps.appendChild(strokeIcon(SAVED_ICONS.pin, 14));
+          maps.appendChild(document.createTextNode(row.mapsLabel));
+          maps.addEventListener("click", function (event) {
+            openExternal(event, row.mapsUrl);
+          });
+          copy.appendChild(maps);
+        }
+        body.append(photoLink, copy);
+        card.append(body, savedHeart(row), savedErrorLine());
+        return card;
+      }
+
+      function createSavedServiceCard(row) {
+        var card = document.createElement("article");
+        card.className = "saved-service";
+        card.dataset.savedId = String(row.id);
+        card.dataset.savedKind = row.kind;
+
+        var link = document.createElement("a");
+        link.className = "saved-main";
+        link.href = "#partner";
+        link.addEventListener("click", function () {
+          var source = catalogPartners.find(function (partner) { return partner.id === row.id; });
+          if (source) showPartner(source, "#saved");
+        });
+        var photo = document.createElement("span");
+        photo.className = "saved-photo";
+        photo.setAttribute("aria-hidden", "true");
+        savedPhoto(photo, row, function (mark) { serviceFallback(row, mark); });
+        var copy = document.createElement("span");
+        copy.className = "saved-copy";
+        var title = document.createElement("b");
+        title.textContent = row.name;
+        var category = document.createElement("small");
+        category.textContent = row.subtitle;
+        var more = document.createElement("span");
+        more.className = "saved-more";
+        more.appendChild(document.createTextNode(row.detailsLabel));
+        more.appendChild(strokeIcon(SAVED_ICONS.chevron, 14));
+        copy.append(title, category, more);
+        link.append(photo, copy);
+        card.append(link, savedHeart(row), savedErrorLine());
+        return card;
+      }
+
+      function createSavedSection(section, group) {
+        var block = document.createElement("section");
+        block.className = "saved-section";
+        var head = document.createElement("div");
+        head.className = "saved-section-head";
+        var title = document.createElement("h2");
+        title.textContent = section.title;
+        var count = document.createElement("span");
+        count.className = "saved-section-count";
+        count.textContent = String(section.count);
+        var icon = document.createElement("span");
+        icon.className = "saved-section-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.appendChild(strokeIcon(group === "service" ? SAVED_ICONS.briefcase : SAVED_ICONS.pin, 18));
+        head.append(title, count, icon);
+        var cards = document.createElement("div");
+        cards.className = "saved-cards";
+        section.rows.forEach(function (row) {
+          cards.appendChild(group === "service" ? createSavedServiceCard(row) : createSavedPlaceCard(row));
+        });
+        block.append(head, cards);
+        return block;
+      }
+
+      function createAssistantCard(assistant) {
+        var link = document.createElement("a");
+        link.className = "saved-assist";
+        link.href = "#chat";
+        link.addEventListener("click", function () {
+          field.value = assistant.draft;
+          syncComposer();
+        });
+        var icon = document.createElement("span");
+        icon.className = "saved-assist-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.appendChild(strokeIcon(SAVED_ICONS.sparkles, 24));
+        var copy = document.createElement("span");
+        var title = document.createElement("b");
+        title.textContent = assistant.title;
+        var subtitle = document.createElement("small");
+        subtitle.textContent = assistant.subtitle;
+        copy.append(title, subtitle);
+        var chevron = document.createElement("span");
+        chevron.className = "saved-assist-chevron";
+        chevron.setAttribute("aria-hidden", "true");
+        chevron.appendChild(strokeIcon(SAVED_ICONS.chevron, 18));
+        link.append(icon, copy, chevron);
+        return link;
+      }
+
+      function paintSavedError() {
+        if (!savedRowError) return;
+        var card = savedList.querySelector(
+          '[data-saved-id="' + CSS.escape(savedRowError.id) + '"][data-saved-kind="' + CSS.escape(savedRowError.kind) + '"]',
+        );
+        if (!card) return;
+        var error = card.querySelector(".saved-row-error");
+        error.hidden = false;
+        error.textContent = savedRowError.text;
+      }
+
+      function renderSaved() {
+        var screen = savedScreen({ status: favouritesState, items: favouriteItems });
+        savedScreenEl.setAttribute("aria-busy", screen.mode === "loading" ? "true" : "false");
+        savedCount.hidden = !screen.showCount;
+        if (screen.showCount) savedCount.textContent = screen.countLabel;
+        savedLoading.hidden = screen.mode !== "loading";
+        savedError.hidden = screen.mode !== "error";
+        savedEmpty.hidden = screen.mode !== "empty";
+        savedList.hidden = screen.mode !== "ready";
+        if (screen.mode === "error") {
+          savedErrorText.textContent = screen.message;
+          document.querySelector("[data-saved-retry]").textContent = screen.retry;
+        }
+        savedList.replaceChildren();
+        if (screen.mode !== "ready") return;
+        if (screen.places.count) savedList.appendChild(createSavedSection(screen.places, "place"));
+        if (screen.services.count) savedList.appendChild(createSavedSection(screen.services, "service"));
+        savedList.appendChild(createAssistantCard(screen.assistant));
+        paintSavedError();
+      }
+
+      function removeFavourite(row) {
+        if (saveBusy) return;
+        var failure = heartView({ saved: true, failed: true }).error;
+        if (!initData) {
+          savedRowError = { id: String(row.id), kind: row.kind, text: failure };
+          renderSaved();
+          return;
+        }
+        var snapshot = favouriteItems.slice();
+        saveBusy = true;
+        savedRowError = null;
+        applyFavourites(withoutFavourite(favouriteItems, row));
+        setSaved({
+          kind: row.kind,
+          id: row.id,
+          saved: false,
+          initData: initData,
+          fetch: window.fetch.bind(window),
+        })
+          .then(function () {
+            return loadFavourites({ initData: initData, fetch: window.fetch.bind(window) });
+          })
+          .then(function (items) {
+            savedRowError = null;
+            applyFavourites(items);
+          })
+          .catch(function () {
+            savedRowError = { id: String(row.id), kind: row.kind, text: failure };
+            applyFavourites(snapshot, true);
+          })
+          .then(function () {
+            saveBusy = false;
+          });
+      }
+
+      function loadSaved() {
+        if (!initData) {
+          favouritesState = "ready";
+          applyFavourites([]);
+          return;
+        }
+        favouritesState = "loading";
+        renderSaved();
+        loadFavourites({ initData: initData, fetch: window.fetch.bind(window) })
+          .then(function (items) {
+            favouritesState = "ready";
+            applyFavourites(items);
+          })
+          .catch(function () {
+            favouritesState = "error";
+            renderSaved();
+          });
+      }
+
+      function applyFavourites(items, keepError) {
+        if (!keepError) savedRowError = null;
+        favouritesState = "ready";
+        favouriteItems = items || [];
+        favouritePlaces = favouriteItems.filter(function (item) { return item.kind !== "partner"; });
+        favouritePartners = favouriteItems.filter(function (item) { return item.kind === "partner"; });
         renderSaved();
         renderDirectories();
         if (currentPlace && !saveBusy && !saveFailed) {
@@ -1608,13 +1925,9 @@
       if (initData) {
         var fetchJson = window.fetch.bind(window);
         openSession({ initData: initData, fetch: fetchJson }).catch(function () {});
-        loadFavourites({ initData: initData, fetch: fetchJson })
-          .then(applyFavourites)
-          .catch(function () {
-            savedEmpty.hidden = false;
-            savedEmpty.textContent = "Не удалось загрузить места";
-          });
       }
+      document.querySelector("[data-saved-retry]").addEventListener("click", loadSaved);
+      loadSaved();
 
       heart.addEventListener("click", function () {
         if (!currentPlace || saveBusy) return;
