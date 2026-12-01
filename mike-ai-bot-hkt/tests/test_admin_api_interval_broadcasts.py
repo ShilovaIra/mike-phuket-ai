@@ -5,7 +5,12 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from tests.conftest import requires_db
-from tests.test_admin_api_broadcasts import PROMTEP_MAPS, authed_client
+from tests.test_admin_api_broadcasts import (
+    PROMTEP_MAPS,
+    authed_client,
+    future_bangkok,
+    future_moment,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -199,7 +204,7 @@ async def test_moving_a_message_up_changes_the_listed_order(store):
 @requires_db
 @pytest.mark.asyncio
 async def test_admin_can_schedule_an_interval_broadcast_and_see_the_first_message(store):
-    scheduled_at = "2026-12-01T10:00:00+07:00"
+    scheduled_at = future_bangkok(days=2)
     async with authed_client(store) as client:
         created_list = await client.post("/api/broadcast-lists", json={"name": "Прогрев"})
         list_id = created_list.json()["id"]
@@ -263,11 +268,12 @@ async def test_admin_cannot_schedule_an_interval_below_one_day(store):
             "/api/interval-broadcasts",
             json={
                 "list_id": created_list.json()["id"],
-                "scheduled_at": "2026-12-01T10:00:00+07:00",
+                "scheduled_at": future_bangkok(days=2),
                 "interval_days": 0,
             },
         )
         assert created.status_code == 400
+        assert created.json()["detail"] == "Укажите интервал в днях"
 
         listed = await client.get("/api/interval-broadcasts")
         assert listed.json() == []
@@ -276,7 +282,7 @@ async def test_admin_cannot_schedule_an_interval_below_one_day(store):
 @requires_db
 @pytest.mark.asyncio
 async def test_changing_the_interval_leaves_the_next_send_time(store):
-    scheduled_at = "2026-12-01T10:00:00+07:00"
+    scheduled_at = future_bangkok(days=2)
     async with authed_client(store) as client:
         created_list = await client.post("/api/broadcast-lists", json={"name": "Прогрев"})
         created = await client.post(
@@ -312,12 +318,12 @@ async def test_changing_the_next_send_time_updates_it(store):
             "/api/interval-broadcasts",
             json={
                 "list_id": created_list.json()["id"],
-                "scheduled_at": "2026-12-01T10:00:00+07:00",
+                "scheduled_at": future_bangkok(days=2),
                 "interval_days": 3,
             },
         )
         broadcast_id = created.json()["id"]
-        moved_to = "2026-12-05T15:00:00+07:00"
+        moved_to = future_bangkok(days=5, hour=15)
 
         updated = await client.patch(
             f"/api/interval-broadcasts/{broadcast_id}",
@@ -339,7 +345,7 @@ async def test_due_interval_broadcast_sends_the_first_message_then_advances(stor
     blocked_jobs = await store.claim_due_jobs(now=opened + timedelta(hours=24))
     await store.mark_job_failed(blocked_jobs[0].id, permanent=True)
 
-    scheduled_at = datetime(2026, 12, 1, 10, 0, tzinfo=timezone(timedelta(hours=7)))
+    scheduled_at = future_moment(days=2)
     async with authed_client(store) as client:
         created_list = await client.post("/api/broadcast-lists", json={"name": "Прогрев"})
         list_id = created_list.json()["id"]
@@ -370,13 +376,13 @@ async def test_due_interval_broadcast_sends_the_first_message_then_advances(stor
         listed = await client.get("/api/interval-broadcasts")
         match = next(item for item in listed.json() if item["id"] == broadcast_id)
         assert match["next_message"]["text"] == "Второе"
-        assert match["scheduled_at"] == "2026-12-04T10:00:00+07:00"
+        assert match["scheduled_at"] == (scheduled_at + timedelta(days=3)).isoformat()
 
 
 @requires_db
 @pytest.mark.asyncio
 async def test_after_the_last_message_the_schedule_returns_to_the_first(store):
-    scheduled_at = datetime(2026, 12, 1, 10, 0, tzinfo=timezone(timedelta(hours=7)))
+    scheduled_at = future_moment(days=2)
     async with authed_client(store) as client:
         created_list = await client.post("/api/broadcast-lists", json={"name": "Прогрев"})
         list_id = created_list.json()["id"]
@@ -434,7 +440,7 @@ async def test_admin_cannot_delete_a_list_used_by_a_schedule(store):
             "/api/interval-broadcasts",
             json={
                 "list_id": list_id,
-                "scheduled_at": "2026-12-01T10:00:00+07:00",
+                "scheduled_at": future_bangkok(days=2),
                 "interval_days": 3,
             },
         )
