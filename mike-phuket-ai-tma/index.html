@@ -30,7 +30,7 @@
       href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=67" />
+    <link rel="stylesheet" href="./styles.css?v=68" />
   </head>
   <body>
     <a class="skip" href="#home">К экранам</a>
@@ -415,24 +415,54 @@
         </section>
 
         <section class="screen screen-partner" id="partner" aria-label="Партнёр">
-          <article class="place">
-            <header class="partner-hero">
-              <a class="icon-btn icon-ghost" href="#home" data-partner-back aria-label="Назад">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </a>
-              <button class="icon-btn icon-ghost" type="button" data-partner-save aria-pressed="false" aria-label="В избранное">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
-              </button>
-            </header>
-            <div class="partner-logo" data-partner-logo></div>
-            <div class="place-body">
-              <h1 data-partner-name></h1>
-              <p class="sub" data-partner-type></p>
-              <p class="place-save-error" data-partner-save-error hidden></p>
-              <p class="prose" data-partner-blurb hidden></p>
-              <a class="cta" data-partner-offer href="" target="_blank" rel="noopener" hidden></a>
-              <h2 class="offices-title" data-offices-title hidden></h2>
-              <div class="stack" data-offices></div>
+          <article class="partner">
+            <div class="partner-scroll">
+              <header class="partner-hero">
+                <a class="partner-float" href="#home" data-partner-back aria-label="Назад">
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </a>
+                <button class="partner-float" type="button" data-partner-save aria-pressed="false" aria-label="В избранное">
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+              </header>
+              <div class="partner-main">
+                <div class="partner-identity">
+                  <div class="partner-logo" data-partner-logo></div>
+                  <div class="partner-identity-copy">
+                    <p class="partner-kicker" data-partner-type hidden></p>
+                    <h1 data-partner-name></h1>
+                    <p class="partner-role">Партнёр Mike AI</p>
+                  </div>
+                </div>
+                <p class="place-save-error" data-partner-save-error hidden></p>
+                <section class="partner-about" data-partner-about hidden>
+                  <h2>О сервисе</h2>
+                  <p class="prose" data-partner-blurb></p>
+                </section>
+                <div class="partner-offer" data-partner-offer-block hidden>
+                  <a class="cta partner-cta" data-partner-offer href="" target="_blank" rel="noopener">
+                    <span data-partner-offer-label></span>
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 7h10v10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /><path d="M7 17 17 7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </a>
+                  <p class="partner-offer-note">Вы перейдёте на ресурс партнёра</p>
+                </div>
+                <a class="place-ask partner-ask" href="#chat" data-partner-ask data-draft="">
+                  <span class="place-ask-face">
+                    <img src="./assets/hero-mike.jpg" alt="" width="923" height="1024" />
+                  </span>
+                  <span class="place-ask-copy">
+                    <b>Спросите Майка</b>
+                    <small>Узнайте больше об этой услуге</small>
+                  </span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </a>
+                <p class="partner-disclosure" data-partner-disclosure hidden>
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.75" /><path d="M12 16v-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /><path d="M12 8h.01" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></svg>
+                  <span>Ссылка является партнёрской.</span>
+                </p>
+                <h2 class="offices-title" data-offices-title hidden></h2>
+                <div class="stack" data-offices></div>
+              </div>
             </div>
           </article>
         </section>
@@ -740,7 +770,7 @@
       }
     </script>
     <script type="module">
-      import { directoryView, homeView, partnerPage, placeView } from "./catalog.mjs?v=67";
+      import { directoryView, homeView, partnerOfferView, partnerPage, partnerProfile, placeView } from "./catalog.mjs?v=68";
       import { OPENER_TEXT, topicByHash, topicView } from "./categories.mjs";
       import { ESIM_TOPIC_ID, esimDestination, loadOffer, offerPlan, offerResult, openTrackedUrl, partnerHash } from "./esim.mjs";
       import { emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, MAP_FILTERS, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
@@ -999,10 +1029,10 @@
         esim: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2" /><path d="M12 18h.01" />',
       };
 
-      function partnerIcon(type) {
+      function partnerIcon(type, size) {
         var body = PARTNER_ICONS[type];
         if (!body) return null;
-        return strokeIcon(body, 26);
+        return strokeIcon(body, size || 26);
       }
 
       var SAVED_ICONS = {
@@ -1033,9 +1063,9 @@
         return badge;
       }
 
-      function fillPartnerFallback(mark, partner) {
+      function fillPartnerFallback(mark, partner, size) {
         mark.replaceChildren();
-        var icon = partnerIcon(partner.type);
+        var icon = partnerIcon(partner.type, size);
         if (icon) {
           mark.appendChild(icon);
           return;
@@ -1117,33 +1147,37 @@
         partnerSaveFailed = false;
         paintPartnerHeart();
         offerPartnerId = partner.id;
+        var profile = partnerProfile(partner);
         var page = partnerPage(partner, catalogPlaces);
-        document.querySelector("[data-partner-name]").textContent = partner.name;
-        document.querySelector("[data-partner-type]").textContent = partner.type_label || "";
+        document.querySelector("[data-partner-name]").textContent = profile.name;
+        var type = document.querySelector("[data-partner-type]");
+        type.hidden = !profile.showCategory;
+        type.textContent = profile.category;
+        var about = document.querySelector("[data-partner-about]");
         var blurb = document.querySelector("[data-partner-blurb]");
-        blurb.hidden = !partner.blurb;
-        fillDescription(blurb, partner.blurb);
+        about.hidden = !profile.showBlurb;
+        if (profile.showBlurb) fillDescription(blurb, profile.blurb);
+        else blurb.replaceChildren();
+        document.querySelector("[data-partner-ask]").setAttribute("data-draft", profile.ask.draft);
         var logo = document.querySelector("[data-partner-logo]");
         logo.replaceChildren();
         if (partner.logo_url) {
           var image = document.createElement("img");
           image.alt = "";
           image.addEventListener("error", function () {
-            logo.textContent = partnerInitial(partner.name);
+            fillPartnerFallback(logo, partner, 32);
           });
           image.src = partner.logo_url;
           logo.appendChild(image);
         } else {
-          logo.textContent = partnerInitial(partner.name);
+          fillPartnerFallback(logo, partner, 32);
         }
-        var offer = document.querySelector("[data-partner-offer]");
-        offer.hidden = true;
-        offer.removeAttribute("href");
-        offer.textContent = "";
+        paintPartnerOffer(partnerOfferView(null));
         var officesTitle = document.querySelector("[data-offices-title]");
         officesTitle.hidden = !page.officesTitle;
         officesTitle.textContent = page.officesTitle || "";
         var offices = document.querySelector("[data-offices]");
+        offices.hidden = page.places.length === 0;
         offices.replaceChildren();
         page.places.forEach(function (card) {
           offices.appendChild(createOfficeCard(card));
@@ -1159,11 +1193,25 @@
           })
           .then(function (body) {
             if (offerPartnerId !== partner.id) return;
-            offer.href = body.url;
-            offer.textContent = body.label;
-            offer.hidden = false;
+            paintPartnerOffer(partnerOfferView(body));
           })
           .catch(function () {});
+      }
+
+      function paintPartnerOffer(view) {
+        var block = document.querySelector("[data-partner-offer-block]");
+        var disclosure = document.querySelector("[data-partner-disclosure]");
+        var offer = document.querySelector("[data-partner-offer]");
+        var label = document.querySelector("[data-partner-offer-label]");
+        block.hidden = !view.show;
+        disclosure.hidden = !view.show;
+        if (!view.show) {
+          offer.removeAttribute("href");
+          label.textContent = "";
+          return;
+        }
+        offer.href = view.url;
+        label.textContent = view.label;
       }
 
       function heartIcon() {
@@ -2009,6 +2057,14 @@
           });
       });
 
+      document.querySelector("[data-partner-offer]").addEventListener("click", function (event) {
+        var url = event.currentTarget.getAttribute("href") || "";
+        event.preventDefault();
+        if (!url) return;
+        var mode = openTrackedUrl(url, window.Telegram && window.Telegram.WebApp);
+        if (mode === "window") window.open(url, "_blank", "noopener");
+      });
+
       partnerHeart.addEventListener("click", function () {
         if (!currentPartner || saveBusy) return;
         if (!initData) {
@@ -2141,6 +2197,13 @@
       });
 
       document.querySelector("[data-place-ask]").addEventListener("click", function (event) {
+        var draft = event.currentTarget.getAttribute("data-draft") || "";
+        if (!draft) return;
+        field.value = draft;
+        syncComposer();
+      });
+
+      document.querySelector("[data-partner-ask]").addEventListener("click", function (event) {
         var draft = event.currentTarget.getAttribute("data-draft") || "";
         if (!draft) return;
         field.value = draft;
