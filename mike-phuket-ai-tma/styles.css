@@ -2722,6 +2722,327 @@ a.row {
   }
 }
 
+#topic.is-esim {
+  --esim-canvas: var(--canvas);
+  --esim-card: var(--surface);
+  --esim-accent: var(--blue);
+  --esim-button: var(--blue);
+  --esim-ink: var(--ink);
+  --esim-muted: var(--muted);
+  --esim-art: var(--wash);
+  background: var(--esim-canvas);
+  color: var(--esim-ink);
+}
+
+[data-theme="dark"] #topic.is-esim {
+  --esim-canvas: #101620;
+  --esim-card: #1b2533;
+  --esim-accent: #80b2ff;
+  --esim-button: #2f7bea;
+  --esim-ink: #e2e8f0;
+  --esim-muted: #94a3b8;
+  --esim-art: #1b2d43;
+}
+
+#topic.is-esim .directory-scroll,
+#topic.is-esim .dock {
+  background: var(--esim-canvas);
+}
+
+#topic.is-esim .directory-scroll {
+  padding: calc(4px + var(--chrome-top)) 16px 24px;
+}
+
+#topic.is-esim .directory-back {
+  min-height: 44px;
+  gap: 4px;
+  color: var(--esim-accent);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+#topic.is-esim .directory-back:hover {
+  color: var(--esim-accent);
+}
+
+#topic.is-esim .directory-back svg {
+  width: 18px;
+  height: 18px;
+}
+
+#topic.is-esim [data-topic-title],
+#topic.is-esim [data-topic-empty],
+#topic.is-esim [data-directory="topic"],
+#topic.is-esim .dock .ask {
+  display: none;
+}
+
+.esim-hero {
+  margin-top: 4px;
+  text-align: center;
+}
+
+.esim-art {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto;
+  place-items: center;
+  border-radius: 24px;
+  background: var(--esim-art);
+  color: var(--esim-accent);
+}
+
+.esim-hero h1 {
+  margin: 12px 0 0;
+  color: var(--esim-ink);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.esim-hero p {
+  max-width: 300px;
+  margin: 6px auto 0;
+  color: var(--esim-muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.esim-benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.esim-benefit {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--esim-card);
+}
+
+.esim-benefit svg {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--esim-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.esim-benefit b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.esim-benefit p {
+  margin: 2px 0 0;
+  color: var(--esim-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.esim-offer {
+  margin-top: 24px;
+}
+
+.esim-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--esim-button);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  transition: transform 150ms ease-out;
+}
+
+.esim-cta svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.esim-cta:active,
+.esim-help:active {
+  transform: scale(0.98);
+}
+
+.esim-cta:focus-visible,
+.esim-help:focus-visible,
+#topic.is-esim .directory-back:focus-visible {
+  outline: 2px solid var(--esim-accent);
+  outline-offset: 3px;
+}
+
+.esim-offer p {
+  margin: 8px 0 0;
+  color: var(--esim-muted);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.esim-steps {
+  margin-top: 24px;
+}
+
+.esim-steps h2 {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.esim-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.esim-step + .esim-step {
+  margin-top: 16px;
+}
+
+.esim-num {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--esim-card);
+  color: var(--esim-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.esim-step b {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.esim-step p {
+  margin: 2px 0 0;
+  color: var(--esim-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.esim-help {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: center;
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--esim-card);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 150ms ease-out;
+}
+
+.esim-help-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  color: var(--esim-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.esim-help-copy {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 0;
+}
+
+.esim-help b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.esim-help-copy p {
+  margin: 4px 0 0;
+  color: var(--esim-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.esim-help-go {
+  display: inline-flex;
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-items: center;
+  gap: 4px;
+  color: var(--esim-accent);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.esim-help-go svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 359px) {
+  .esim-help {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .esim-help-icon {
+    grid-row: 1;
+  }
+
+  .esim-help-copy {
+    grid-row: 1;
+  }
+
+  .esim-help-go {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 4px;
+  }
+}
+
+@media (min-width: 360px) {
+  .esim-hero h1 {
+    font-size: 28px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
