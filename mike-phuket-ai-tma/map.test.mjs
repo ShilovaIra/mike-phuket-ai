@@ -157,12 +157,13 @@ test("each new category keeps only its own places", () => {
   const pins = [
     { name: "Тур", latitude: 7.76, longitude: 98.3, category_slug: "excursion" },
     { name: "Мыс", latitude: 7.77, longitude: 98.31, category_slug: "sight" },
+    { name: "Будда", latitude: 7.775, longitude: 98.315, category_slug: "sights" },
     { name: "Обменник", latitude: 7.78, longitude: 98.32, category_slug: "exchange" },
     { name: "Байк", latitude: 7.79, longitude: 98.33, category_slug: "vehicle" },
     { name: "Лавка", latitude: 7.8, longitude: 98.34, category_slug: "shop" },
   ];
   assert.deepEqual(pinsFor(pins, "excursions").map((pin) => pin.name), ["Тур"]);
-  assert.deepEqual(pinsFor(pins, "sights").map((pin) => pin.name), ["Мыс"]);
+  assert.deepEqual(pinsFor(pins, "sights").map((pin) => pin.name), ["Мыс", "Будда"]);
   assert.deepEqual(pinsFor(pins, "exchange").map((pin) => pin.name), ["Обменник"]);
   assert.deepEqual(pinsFor(pins, "vehicle").map((pin) => pin.name), ["Байк"]);
 });
