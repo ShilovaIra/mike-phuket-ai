@@ -30,7 +30,7 @@
       href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=65" />
+    <link rel="stylesheet" href="./styles.css?v=67" />
   </head>
   <body>
     <a class="skip" href="#home">К экранам</a>
@@ -369,26 +369,46 @@
 
         <section class="screen screen-place" id="place" aria-label="Место">
           <article class="place">
-            <div class="cover-tools">
-              <a class="icon-btn icon-ghost" href="#home" data-place-back aria-label="Назад">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </a>
-              <button class="icon-btn icon-ghost" type="button" data-place-save aria-pressed="false" aria-label="В избранное">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
-              </button>
+            <div class="place-scroll">
+              <header class="place-hero">
+                <img class="place-hero-photo" data-place-photo alt="" src="./assets/empty_picture_placeholder.jpg" />
+                <div class="cover-tools">
+                  <a class="place-float" href="#home" data-place-back aria-label="Назад">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </a>
+                  <button class="place-float" type="button" data-place-save aria-pressed="false" aria-label="В избранное">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </button>
+                </div>
+                <p class="place-badge" data-place-badge hidden>
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /><path d="M20 3v4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /><path d="M22 5h-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /><path d="M4 17v2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /><path d="M5 18H3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></svg>
+                  Выбор Майка
+                </p>
+              </header>
+              <div class="place-main">
+                <p class="place-kicker" data-place-category hidden></p>
+                <h1 data-place-name></h1>
+                <p class="place-save-error" data-place-save-error hidden></p>
+                <section class="place-about" data-place-about hidden>
+                  <h2>Об этом месте</h2>
+                  <p class="prose" data-place-blurb></p>
+                </section>
+                <a class="place-ask" href="#chat" data-place-ask data-draft="">
+                  <span class="place-ask-face">
+                    <img src="./assets/hero-mike.jpg" alt="" width="923" height="1024" />
+                  </span>
+                  <span class="place-ask-copy">
+                    <b data-place-ask-title>Спросите Майка</b>
+                    <small data-place-ask-subtitle>Узнайте больше об этом месте</small>
+                  </span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </a>
+              </div>
             </div>
-            <header class="cover">
-              <img class="cover-photo" data-place-photo alt="" />
-              <img class="recommend-badge" data-place-badge src="./assets/mike-recommends.png" alt="MIKE рекомендует" hidden />
-            </header>
-            <div class="place-body">
-              <h1 data-place-name></h1>
-              <p class="sub" data-place-category></p>
-              <p class="prose" data-place-blurb></p>
-              <p class="place-save-error" data-place-save-error hidden></p>
+            <div class="place-dock" data-place-dock hidden>
               <a class="cta" data-place-maps href="" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h12M13 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                Открыть в картах
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11 22 2 13 21 11 13 3 11Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>Открыть в картах</span>
               </a>
             </div>
           </article>
@@ -720,7 +740,7 @@
       }
     </script>
     <script type="module">
-      import { directoryView, homeView, partnerPage, placeView } from "./catalog.mjs?v=65";
+      import { directoryView, homeView, partnerPage, placeView } from "./catalog.mjs?v=67";
       import { OPENER_TEXT, topicByHash, topicView } from "./categories.mjs";
       import { ESIM_TOPIC_ID, esimDestination, loadOffer, offerPlan, offerResult, openTrackedUrl, partnerHash } from "./esim.mjs";
       import { emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, MAP_FILTERS, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
@@ -856,14 +876,28 @@
         var view = placeView(place);
         cover.src = view.photoUrl;
         document.querySelector("[data-place-name]").textContent = view.name;
-        document.querySelector("[data-place-category]").textContent = view.category;
-        fillDescription(document.querySelector("[data-place-blurb]"), view.blurb);
+        var category = document.querySelector("[data-place-category]");
+        category.textContent = view.category;
+        category.hidden = !view.category;
+        var about = document.querySelector("[data-place-about]");
+        about.hidden = !view.showBlurb;
+        var blurb = document.querySelector("[data-place-blurb]");
+        if (view.showBlurb) fillDescription(blurb, view.blurb);
+        else blurb.replaceChildren();
         var maps = document.querySelector("[data-place-maps]");
+        var dock = document.querySelector("[data-place-dock]");
+        dock.hidden = !view.mapsUrl;
         maps.href = view.mapsUrl ? externalUrl(view.mapsUrl, window.location.origin) : "";
-        maps.lastChild.textContent = view.mapsLabel;
+        maps.querySelector("span").textContent = view.mapsLabel || "";
         var badge = document.querySelector("[data-place-badge]");
         badge.hidden = !view.badge;
+        var ask = document.querySelector("[data-place-ask]");
+        ask.setAttribute("data-draft", view.ask.draft);
+        document.querySelector("[data-place-ask-title]").textContent = view.ask.title;
+        document.querySelector("[data-place-ask-subtitle]").textContent = view.ask.subtitle;
         backLink.href = back;
+        var scroller = document.querySelector(".place-scroll");
+        if (scroller) scroller.scrollTop = 0;
         paintHeart();
       }
 
@@ -2104,6 +2138,13 @@
         link.addEventListener("click", function () {
           openTopicChat(link.getAttribute("data-opener"));
         });
+      });
+
+      document.querySelector("[data-place-ask]").addEventListener("click", function (event) {
+        var draft = event.currentTarget.getAttribute("data-draft") || "";
+        if (!draft) return;
+        field.value = draft;
+        syncComposer();
       });
 
       homeAskForm.addEventListener("submit", function (event) {

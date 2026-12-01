@@ -326,7 +326,22 @@ test("the place screen opens the maps link and keeps the badge", () => {
   assert.equal(view.mapsUrl, "https://maps.example/promthep");
   assert.equal(view.mapsLabel, "Открыть в картах");
   assert.equal(view.badge, true);
+  assert.equal(view.showBlurb, true);
   assert.equal(view.blurb, "Закат");
   assert.equal(view.name, "Якорная");
   assert.equal(view.category, "Пляж");
+  assert.equal(view.ask.draft, "Расскажи подробнее о месте Якорная");
+  assert.equal(view.ask.title, "Спросите Майка");
+  assert.equal(view.ask.subtitle, "Узнайте больше об этом месте");
+});
+
+test("the place screen drops an empty description, category, and map", () => {
+  const view = placeView({ ...plain, category: "  ", blurb: "  \n", maps_url: "  ", mike_recommends: false });
+
+  assert.equal(view.category, "");
+  assert.equal(view.showBlurb, false);
+  assert.equal(view.mapsUrl, null);
+  assert.equal(view.mapsLabel, null);
+  assert.equal(view.badge, false);
+  assert.equal(view.ask.draft, "Расскажи подробнее о месте Анапа");
 });
