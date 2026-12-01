@@ -5,7 +5,9 @@ import {
   directoryView,
   EMPTY_PHOTO,
   homeView,
+  partnerOfferView,
   partnerPage,
+  partnerProfile,
   placeView,
 } from "./catalog.mjs";
 
@@ -318,6 +320,47 @@ test("a partner page titles its offices only when that partner has places", () =
   const withoutOffices = partnerPage(esim, places);
   assert.equal(withoutOffices.officesTitle, null);
   assert.deepEqual(withoutOffices.places, []);
+});
+
+test("a partner profile keeps the blurb and builds one assistant draft", () => {
+  const view = partnerProfile({
+    name: " Boomerang ",
+    type_label: " Аренда транспорта ",
+    blurb: "Доставка по всему острову.",
+  });
+
+  assert.equal(view.name, "Boomerang");
+  assert.equal(view.showCategory, true);
+  assert.equal(view.category, "Аренда транспорта");
+  assert.equal(view.showBlurb, true);
+  assert.equal(view.blurb, "Доставка по всему острову.");
+  assert.equal(view.role, "Партнёр Mike AI");
+  assert.equal(view.ask.title, "Спросите Майка");
+  assert.equal(view.ask.subtitle, "Узнайте больше об этой услуге");
+  assert.equal(view.ask.draft, "Расскажи подробнее о партнёре Boomerang");
+});
+
+test("a partner profile hides a blank category and description", () => {
+  const view = partnerProfile({ name: "Boomerang", type_label: "  ", blurb: " \n" });
+
+  assert.equal(view.showCategory, false);
+  assert.equal(view.showBlurb, false);
+});
+
+test("a partner offer keeps the tracked url and falls back when the label is blank", () => {
+  const tracked = "https://partners.example/r/tok?utm_source=mike&ref=abc#plan";
+  const view = partnerOfferView({ url: tracked, label: "  " });
+
+  assert.equal(view.show, true);
+  assert.equal(view.url, tracked);
+  assert.equal(view.label, "Перейти к партнёру");
+  assert.equal(partnerOfferView({ url: tracked, label: "Арендовать транспорт" }).label, "Арендовать транспорт");
+});
+
+test("a partner offer without an http destination stays hidden", () => {
+  for (const body of [null, {}, { url: "" }, { url: "javascript:alert(1)", label: "Перейти" }, { url: "/r/tok" }]) {
+    assert.deepEqual(partnerOfferView(body), { show: false, url: "", label: "" });
+  }
 });
 
 test("the place screen opens the maps link and keeps the badge", () => {

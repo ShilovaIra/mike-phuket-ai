@@ -110,6 +110,43 @@ export function homeView(partners, places) {
   };
 }
 
+export function partnerProfile(partner) {
+  const name = (partner.name || "").trim();
+  const category = (partner.type_label || "").trim();
+  const blurb = partner.blurb || "";
+  return {
+    name,
+    category,
+    showCategory: category.length > 0,
+    blurb,
+    showBlurb: blurb.trim().length > 0,
+    role: "Партнёр Mike AI",
+    ask: {
+      title: "Спросите Майка",
+      subtitle: "Узнайте больше об этой услуге",
+      draft: `Расскажи подробнее о партнёре ${name}`,
+    },
+  };
+}
+
+export function partnerOfferView(body) {
+  const url = body && typeof body.url === "string" ? body.url.trim() : "";
+  let show = false;
+  try {
+    const parsed = new URL(url);
+    show = parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    show = false;
+  }
+  if (!show) return { show: false, url: "", label: "" };
+  const label = body && typeof body.label === "string" ? body.label.trim() : "";
+  return {
+    show: true,
+    url,
+    label: label || "Перейти к партнёру",
+  };
+}
+
 export function partnerPage(partner, places) {
   const offices = places
     .filter((place) => place.partner && place.partner.id === partner.id)
