@@ -123,13 +123,13 @@
             </div>
 
             <div class="row-head" data-recommendations-head hidden>
-              <h2>Рекомендации для вас</h2>
-              <a class="text-link" href="#recommendations">Смотреть все</a>
+              <h2>Полезно в поездке</h2>
+              <a class="text-link" href="#recommendations" aria-label="Все — Полезно в поездке">Все<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
             </div>
             <div class="rec-row" data-recommendations tabindex="0"></div>
             <div class="row-head" data-places-head hidden>
               <h2>Места</h2>
-              <a class="text-link" href="#places">Смотреть все</a>
+              <a class="text-link" href="#places" aria-label="Все — Места">Все<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
             </div>
             <div class="rec-row" data-home-places tabindex="0"></div>
             <p class="recs-empty" data-recs-empty hidden>Пока нет мест</p>
@@ -160,13 +160,13 @@
           </div>
         </section>
 
-        <section class="screen screen-directory" id="recommendations" aria-label="Рекомендации">
+        <section class="screen screen-directory" id="recommendations" aria-label="Полезно в поездке">
           <div class="directory-scroll">
             <a class="directory-back" href="#home">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               На главную
             </a>
-            <h1>Рекомендации</h1>
+            <h1>Полезно в поездке</h1>
             <div class="directory" data-directory="recommendations"></div>
           </div>
           <div class="dock">
@@ -529,7 +529,7 @@
         <p>Нижние вкладки открывают карту, чат, избранное и профиль. Карта ставит метку на каждое видимое место. Чат отвечает Майком. «О приложении» открывает описание.</p>
         <nav class="rail" aria-label="Экраны макета">
           <a href="#home">Главная</a>
-          <a href="#recommendations">Рекомендации</a>
+          <a href="#recommendations">Полезно в поездке</a>
           <a href="#places">Места</a>
           <a href="#beaches">Пляжи</a>
           <a href="#food">Еда</a>
@@ -618,7 +618,7 @@
       }
     </script>
     <script type="module">
-      import { directoryView, homeView, partnerPage, placeView } from "./catalog.mjs";
+      import { directoryView, homeView, partnerPage, placeView } from "./catalog.mjs?v=65";
       import { OPENER_TEXT, topicByHash, topicView } from "./categories.mjs";
       import { emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, MAP_FILTERS, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
       import { canSend, failureView, homeAsk, loadThread, postMessage, postOpener, replyBubbles, threadView, waitingView } from "./chat.mjs";
@@ -775,24 +775,21 @@
         });
         photo.src = card.photoUrl;
         photoWrap.appendChild(photo);
-        if (card.badge) {
-          var badge = document.createElement("img");
-          badge.className = "recommend-badge";
-          badge.src = "./assets/mike-recommends.png";
-          badge.alt = "MIKE рекомендует";
-          photoWrap.appendChild(badge);
-        }
+        if (card.badge) photoWrap.appendChild(choiceBadge());
         link.appendChild(photoWrap);
 
+        var copy = document.createElement("span");
+        copy.className = "place-copy";
         var title = document.createElement("span");
         title.className = "rec-title";
         title.textContent = card.name;
-        link.appendChild(title);
+        copy.appendChild(title);
 
         var meta = document.createElement("span");
         meta.className = "rec-meta";
         meta.textContent = card.category;
-        link.appendChild(meta);
+        copy.appendChild(meta);
+        link.appendChild(copy);
         return link;
       }
 
@@ -851,6 +848,43 @@
         return (name || "").trim().charAt(0).toUpperCase();
       }
 
+      var PARTNER_ICONS = {
+        excursions: '<circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />',
+        money_exchange: '<path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" />',
+        vehicle_rental: '<path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /><path d="M7 14h.01" /><path d="M17 14h.01" /><rect width="18" height="8" x="3" y="10" rx="2" /><path d="M5 18v2" /><path d="M19 18v2" />',
+        esim: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2" /><path d="M12 18h.01" />',
+      };
+
+      function partnerIcon(type) {
+        var body = PARTNER_ICONS[type];
+        if (!body) return null;
+        var wrap = document.createElement("div");
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
+        return wrap.firstElementChild;
+      }
+
+      function choiceBadge() {
+        var badge = document.createElement("span");
+        badge.className = "choice-badge";
+        var wrap = document.createElement("div");
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></svg>';
+        badge.appendChild(wrap.firstElementChild);
+        var label = document.createElement("span");
+        label.textContent = "Выбор Майка";
+        badge.appendChild(label);
+        return badge;
+      }
+
+      function fillPartnerFallback(mark, partner) {
+        mark.replaceChildren();
+        var icon = partnerIcon(partner.type);
+        if (icon) {
+          mark.appendChild(icon);
+          return;
+        }
+        mark.textContent = partnerInitial(partner.name);
+      }
+
       function createPartnerTile(partner) {
         var link = document.createElement("a");
         link.className = "partner-tile";
@@ -867,23 +901,29 @@
           var logo = document.createElement("img");
           logo.alt = "";
           logo.addEventListener("error", function () {
-            mark.textContent = partnerInitial(partner.name);
+            fillPartnerFallback(mark, partner);
           });
           logo.src = partner.logoUrl;
           mark.appendChild(logo);
         } else {
-          mark.textContent = partnerInitial(partner.name);
+          fillPartnerFallback(mark, partner);
         }
         link.appendChild(mark);
+
+        var go = document.createElement("span");
+        go.className = "partner-go";
+        go.setAttribute("aria-hidden", "true");
+        go.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>';
+        link.appendChild(go);
 
         var title = document.createElement("span");
         title.className = "rec-title";
         title.textContent = partner.name;
         link.appendChild(title);
-        if (partner.typeLabel) {
+        if (partner.description) {
           var meta = document.createElement("span");
           meta.className = "rec-meta";
-          meta.textContent = partner.typeLabel;
+          meta.textContent = partner.description;
           link.appendChild(meta);
         }
         return link;
@@ -1095,7 +1135,6 @@
       var topicTitle = document.querySelector("[data-topic-title]");
       var topicEmpty = document.querySelector("[data-topic-empty]");
       var topicList = document.querySelector("[data-directory=topic]");
-
       function renderTopic() {
         var topic = topicByHash(location.hash);
         if (!topic) {
@@ -1127,14 +1166,13 @@
 
       function renderHome() {
         home = homeView(catalogPartners, catalogPlaces);
-        var recommendationsEmpty = home.recommendations.partners.length === 0
-          && home.recommendations.places.length === 0;
+        var recommendationsEmpty = home.recommendations.partners.length === 0;
         var placesEmpty = home.places.places.length === 0;
         recommendationsHead.hidden = recommendationsEmpty;
         placesHead.hidden = placesEmpty;
         recsEmpty.hidden = !(recommendationsEmpty && placesEmpty);
         recsEmpty.textContent = "Пока нет мест";
-        fillRow(recommendationsRow, home.recommendations.partners, home.recommendations.places);
+        fillRow(recommendationsRow, home.recommendations.partners, []);
         fillRow(placesRow, [], home.places.places);
         renderDirectories();
       }

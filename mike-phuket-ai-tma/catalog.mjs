@@ -76,6 +76,12 @@ export function directoryView(partners, places, saved) {
   };
 }
 
+function partnerDescription(partner) {
+  const blurb = (partner.blurb || "").trim();
+  if (blurb) return blurb;
+  return (partner.type_label || "").trim();
+}
+
 export function homeView(partners, places) {
   const listed = [...partners].sort(
     (a, b) =>
@@ -87,7 +93,8 @@ export function homeView(partners, places) {
         id: partner.id,
         name: partner.name,
         logoUrl: partner.logo_url || "",
-        typeLabel: partner.type_label || "",
+        type: partner.type || "",
+        description: partnerDescription(partner),
       })),
       places: places
         .filter((place) => !place.partner && place.mike_recommends)

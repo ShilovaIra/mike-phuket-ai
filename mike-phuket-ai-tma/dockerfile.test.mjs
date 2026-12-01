@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 function importedModules(source) {
-  return [...source.matchAll(/from "\.\/([^"]+\.mjs)"/g)].map((match) => match[1]);
+  return [...source.matchAll(/from "\.\/([^"?]+\.mjs)(?:\?[^"]*)?"/g)].map((match) => match[1]);
 }
 
 test("the mini app image ships every module the page imports", () => {

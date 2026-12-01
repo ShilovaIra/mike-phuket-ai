@@ -36,6 +36,19 @@ test("the home category grid is four equal columns with a 58px circle", () => {
   assert.match(art, /height:\s*58px/);
 });
 
+test("home sections use the trip title and the short action", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const homeStart = html.indexOf('id="home"');
+  const homeEnd = html.indexOf('id="recommendations"');
+  const home = html.slice(homeStart, homeEnd);
+
+  assert.match(home, /<h2>Полезно в поездке<\/h2>/);
+  assert.match(home, /<h2>Места<\/h2>/);
+  assert.doesNotMatch(home, /Смотреть все/);
+  assert.doesNotMatch(home, /Рекомендации для вас/);
+  assert.equal([...home.matchAll(/>Все</g)].length, 2);
+});
+
 test("the home grid keeps the eight category destinations in order", () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 

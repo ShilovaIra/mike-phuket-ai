@@ -18,48 +18,78 @@ function chromePath() {
   return candidates[0];
 }
 
-test("a partner card logo fills the 4:3 frame instead of sitting in a padded mat", () => {
+test("home cards stay compact, equal, and inside the row", () => {
   const dir = mkdtempSync(join(tmpdir(), "partner-card-"));
   const page = join(dir, "page.html");
   const logo =
     "data:image/svg+xml," +
     encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="white"/><circle cx="100" cy="100" r="100" fill="%232f7cf6"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80"><rect width="200" height="80" fill="%232f7cf6"/></svg>',
+    );
+  const photo =
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="160"><rect width="200" height="160" fill="%233aa0c4"/></svg>',
     );
   writeFileSync(
     page,
     `<!doctype html>
 <link rel="stylesheet" href="${pathToFileURL(join(root, "styles.css")).href}">
-<div class="rec-row" style="width:390px">
-  <a class="partner-tile" href="#partner">
-    <span class="partner-mark" id="mark"><img id="logo" alt="" src="${logo}"></span>
-    <span class="rec-title">Mike eSIM</span>
-  </a>
-  <a class="partner-tile" href="#partner">
-    <span class="partner-mark" id="fallback">M</span>
-  </a>
+<div id="frame" style="width:320px">
+  <div class="rec-row" id="partners">
+    <a class="partner-tile" id="card" href="#partner">
+      <span class="partner-mark" id="mark"><img id="logo" alt="" src="${logo}"></span>
+      <span class="partner-go" aria-hidden="true"></span>
+      <span class="rec-title">Boomerang</span>
+      <span class="rec-meta">Аренда авто и байков</span>
+    </a>
+    <a class="partner-tile" id="fallback" href="#partner">
+      <span class="partner-mark">Б</span>
+      <span class="rec-title">Длинное название партнёра которое должно перенестись</span>
+    </a>
+    <a class="partner-tile" href="#partner"><span class="partner-mark">М</span><span class="rec-title">Mike eSIM</span></a>
+  </div>
+  <div class="rec-row" id="places">
+    <a class="rec" id="place" href="#place">
+      <span class="thumb" id="thumb"><img class="thumb-photo" alt="" src="${photo}"></span>
+      <span class="place-copy"><span class="rec-title">Най Харн</span><span class="rec-meta">Пляж</span></span>
+    </a>
+    <a class="rec" href="#place">
+      <span class="thumb"></span>
+      <span class="place-copy"><span class="rec-title">Surf Point</span><span class="rec-meta">Кафе</span></span>
+    </a>
+  </div>
 </div>
 <script>
   addEventListener("load", () => {
+    const frame = document.getElementById("frame").getBoundingClientRect();
+    const row = document.getElementById("partners");
+    const card = document.getElementById("card").getBoundingClientRect();
     const markEl = document.getElementById("mark");
     const mark = markEl.getBoundingClientRect();
     const img = document.getElementById("logo").getBoundingClientRect();
     const logoStyle = getComputedStyle(document.getElementById("logo"));
     const markStyle = getComputedStyle(markEl);
-    const fallback = document.getElementById("fallback").getBoundingClientRect();
+    const cardStyle = getComputedStyle(document.getElementById("card"));
+    const thumb = document.getElementById("thumb").getBoundingClientRect();
+    const place = document.getElementById("place").getBoundingClientRect();
     document.documentElement.dataset.metrics = JSON.stringify({
+      frameW: frame.width,
+      rowClient: row.clientWidth,
+      rowScroll: row.scrollWidth,
+      cardW: card.width,
+      cardH: card.height,
       markW: mark.width,
       markH: mark.height,
-      contentW: markEl.clientWidth,
-      contentH: markEl.clientHeight,
       imgW: img.width,
       imgH: img.height,
-      imgTop: img.top - mark.top,
-      imgLeft: img.left - mark.left,
-      pad: logoStyle.paddingTop,
       fit: logoStyle.objectFit,
-      bg: markStyle.backgroundColor,
-      fallbackH: fallback.height,
+      markBg: markStyle.backgroundColor,
+      cardBg: cardStyle.backgroundColor,
+      radius: cardStyle.borderRadius,
+      thumbW: thumb.width,
+      thumbH: thumb.height,
+      placeW: place.width,
     });
   });
 </script>
@@ -84,21 +114,23 @@ test("a partner card logo fills the 4:3 frame instead of sitting in a padded mat
   assert.ok(match, result.stdout);
   const metrics = JSON.parse(match[1].replaceAll("&quot;", '"'));
 
-  assert.ok(metrics.markW > 100, `card collapsed: ${JSON.stringify(metrics)}`);
+  assert.equal(metrics.frameW, 320);
+  assert.ok(metrics.rowScroll > metrics.rowClient, `next card is not previewed: ${JSON.stringify(metrics)}`);
+  assert.ok(metrics.cardW < metrics.rowClient, `card is wider than the row: ${JSON.stringify(metrics)}`);
   assert.ok(
-    Math.abs(metrics.markW / metrics.markH - 4 / 3) < 0.05,
-    `card should stay 4:3 so it lines up with place cards: ${JSON.stringify(metrics)}`,
+    Math.abs(metrics.cardW / (metrics.rowClient - 32) - 0.44) < 0.04,
+    `card should be about 44% of the content width: ${JSON.stringify(metrics)}`,
   );
-  assert.equal(metrics.pad, "0px", `logo is inset by padding: ${JSON.stringify(metrics)}`);
+  assert.ok(metrics.cardH >= 128, `partner card is shorter than 128px: ${JSON.stringify(metrics)}`);
+  assert.ok(Math.abs(metrics.markW - 44) < 1 && Math.abs(metrics.markH - 44) < 1, JSON.stringify(metrics));
   assert.equal(metrics.fit, "contain");
-  assert.equal(metrics.bg, "rgb(255, 255, 255)");
+  assert.equal(metrics.markBg, "rgb(244, 247, 251)");
+  assert.equal(metrics.cardBg, "rgb(255, 255, 255)");
+  assert.equal(metrics.radius, "16px");
+  assert.ok(metrics.imgW < metrics.markW && metrics.imgH <= metrics.markH, JSON.stringify(metrics));
   assert.ok(
-    Math.abs(metrics.imgW - metrics.contentW) < 1 && Math.abs(metrics.imgH - metrics.contentH) < 1,
-    `logo box does not fill the card: ${JSON.stringify(metrics)}`,
+    Math.abs(metrics.thumbW / metrics.thumbH - 5 / 4) < 0.05,
+    `place photo should be 5:4: ${JSON.stringify(metrics)}`,
   );
-  assert.ok(
-    Math.abs(metrics.imgTop - 1) < 1 && Math.abs(metrics.imgLeft - 1) < 1,
-    `logo is offset inside the card: ${JSON.stringify(metrics)}`,
-  );
-  assert.ok(metrics.fallbackH > 40, `missing-logo tile collapsed: ${JSON.stringify(metrics)}`);
+  assert.ok(Math.abs(metrics.placeW - metrics.cardW) < 1, `place and partner cards differ: ${JSON.stringify(metrics)}`);
 });
