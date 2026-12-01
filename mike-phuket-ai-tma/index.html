@@ -722,7 +722,7 @@
     <script type="module">
       import { directoryView, homeView, partnerPage, placeView } from "./catalog.mjs?v=65";
       import { OPENER_TEXT, topicByHash, topicView } from "./categories.mjs";
-      import { ESIM_TOPIC_ID, esimDestination, loadOffer, offerPlan, offerResult, openTrackedUrl } from "./esim.mjs";
+      import { ESIM_TOPIC_ID, esimDestination, loadOffer, offerPlan, offerResult, openTrackedUrl, partnerHash } from "./esim.mjs";
       import { emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, MAP_FILTERS, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
       import { canSend, failureView, homeAsk, loadThread, postMessage, postOpener, replyBubbles, threadView, waitingView } from "./chat.mjs";
       import { heartView, loadFavourites, openSession, savedScreen, setSaved, withoutFavourite } from "./favourites.mjs?v=66";
@@ -1009,13 +1009,26 @@
         mark.textContent = partnerInitial(partner.name);
       }
 
+      function catalogPartner(id) {
+        return catalogPartners.find(function (partner) { return partner.id === id; }) || null;
+      }
+
+      function openCatalogPartner(partner, back, event) {
+        if (!partner) return;
+        if (partner.type === ESIM_TOPIC_ID) {
+          event.preventDefault();
+          if (location.hash !== "#" + ESIM_TOPIC_ID) location.hash = ESIM_TOPIC_ID;
+          return;
+        }
+        showPartner(partner, back);
+      }
+
       function createPartnerTile(partner) {
         var link = document.createElement("a");
         link.className = "partner-tile";
-        link.href = "#partner";
-        link.addEventListener("click", function () {
-          var source = catalogPartners.find(function (item) { return item.id === partner.id; });
-          if (source) showPartner(source, "#home");
+        link.href = partnerHash(partner);
+        link.addEventListener("click", function (event) {
+          openCatalogPartner(catalogPartner(partner.id) || partner, "#home", event);
         });
 
         var mark = document.createElement("span");
@@ -1187,11 +1200,10 @@
 
         var link = document.createElement("a");
         link.className = "directory-link";
-        link.href = row.kind === "partner" ? "#partner" : "#place";
-        link.addEventListener("click", function () {
+        link.href = row.kind === "partner" ? partnerHash(catalogPartner(row.id)) : "#place";
+        link.addEventListener("click", function (event) {
           if (row.kind === "partner") {
-            var source = catalogPartners.find(function (partner) { return partner.id === row.id; });
-            if (source) showPartner(source, back);
+            openCatalogPartner(catalogPartner(row.id), back, event);
             return;
           }
           var place = catalogPlaces.find(function (candidate) { return candidate.id === row.id; });
@@ -1492,10 +1504,9 @@
 
         var link = document.createElement("a");
         link.className = "saved-main";
-        link.href = "#partner";
-        link.addEventListener("click", function () {
-          var source = catalogPartners.find(function (partner) { return partner.id === row.id; });
-          if (source) showPartner(source, "#saved");
+        link.href = partnerHash(catalogPartner(row.id));
+        link.addEventListener("click", function (event) {
+          openCatalogPartner(catalogPartner(row.id), "#saved", event);
         });
         var photo = document.createElement("span");
         photo.className = "saved-photo";

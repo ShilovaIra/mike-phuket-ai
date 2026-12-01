@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   esimDestination,
   loadOffer,
+  partnerHash,
   offerPlan,
   offerResult,
   offerUrl,
@@ -30,6 +31,12 @@ test("equal sort order breaks the tie by name", () => {
     ]),
     "a",
   );
+});
+
+test("an esim partner opens the landing page and any other partner opens the partner screen", () => {
+  assert.equal(partnerHash({ id: "esim", type: "esim" }), "#esim");
+  assert.equal(partnerHash({ id: "trip", type: "excursions" }), "#partner");
+  assert.equal(partnerHash(null), "#partner");
 });
 
 test("another category and an empty list have no esim destination", () => {

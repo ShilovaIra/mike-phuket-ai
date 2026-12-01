@@ -4,6 +4,10 @@ function byName(a, b) {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
 
+export function partnerHash(partner) {
+  return partner && partner.type === ESIM_TOPIC_ID ? "#esim" : "#partner";
+}
+
 export function esimDestination(partners) {
   const rows = (partners || [])
     .filter((partner) => partner && partner.type === "esim" && partner.is_active !== false && partner.id)
