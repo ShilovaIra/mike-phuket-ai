@@ -14,10 +14,16 @@ import httpx
 
 from lead_contact import OPERATOR_REPLY_HINT
 from maps_links import sanitize_map_links
+from place_messages import place_messages
 
 logger = logging.getLogger(__name__)
 
 TMA_CHANNEL = "tma"
+
+OPENER_TEXT = {
+    "property": "Напишите сюда — помогу с арендой или покупкой жилья.",
+    "other": "Напишите сюда, и я попробую помочь.",
+}
 
 MikeModel = Callable[[list[dict[str, str]]], Awaitable[str]]
 LeadNotice = Callable[[str], Awaitable[None]]
@@ -125,7 +131,7 @@ async def send(
     bot_token: str,
     text: str,
     notify: LeadNotice | None = None,
-) -> str:
+) -> list[str]:
     user = telegram_user(init_data, bot_token)
     external_id = user["id"]
     if external_id in _inflight:
@@ -148,8 +154,12 @@ async def send(
             raise MikeUnavailable from exc
         lead_ready = "ЗАЯВКА_ГОТОВА" in answer
         reply = sanitize_map_links(answer.replace("ЗАЯВКА_ГОТОВА", "").strip())
+        outgoing = place_messages(reply)
         await store.append_message(TMA_CHANNEL, external_id, role="user", content=text)
-        await store.append_message(TMA_CHANNEL, external_id, role="assistant", content=reply)
+        for message in outgoing:
+            await store.append_message(
+                TMA_CHANNEL, external_id, role="assistant", content=message.text
+            )
         if lead_ready:
             dialogue = await store.get_ai_context(TMA_CHANNEL, external_id)
             lead = await store.create_lead(
@@ -167,9 +177,33 @@ async def send(
                     await notify(lead_notice(user, dialogue))
                 except Exception:
                     logger.exception("lead notice failed")
-        return reply
+        return [message.text for message in outgoing]
     finally:
         _inflight.discard(external_id)
+
+
+def needs_opener(messages: list[dict[str, str]], text: str) -> bool:
+    """Append only when this exact line is not already Mike's latest message."""
+    if not messages:
+        return True
+    last = messages[-1]
+    return not (last.get("role") == "assistant" and last.get("content") == text)
+
+
+async def open_topic(
+    store: Any,
+    *,
+    init_data: str,
+    bot_token: str,
+    kind: str,
+) -> list[dict[str, str]]:
+    text = OPENER_TEXT[kind]
+    external_id = telegram_user_id(init_data, bot_token)
+    messages = await store.get_ai_context(TMA_CHANNEL, external_id)
+    if needs_opener(messages, text):
+        await store.append_message(TMA_CHANNEL, external_id, role="assistant", content=text)
+        messages = await store.get_ai_context(TMA_CHANNEL, external_id)
+    return messages
 
 
 async def history(store: Any, *, init_data: str, bot_token: str) -> list[dict[str, str]]:

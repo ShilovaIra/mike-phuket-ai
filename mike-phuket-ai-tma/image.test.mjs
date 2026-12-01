@@ -9,7 +9,7 @@ test("the mini app image copies every module the page imports", () => {
     .split("\n")
     .filter((line) => line.trim().startsWith("COPY "))
     .join(" ");
-  const imports = [...html.matchAll(/from "\.\/([^"]+\.mjs)"/g)].map((match) => match[1]);
+  const imports = [...html.matchAll(/from "\.\/([^"?]+\.mjs)(?:\?[^"]*)?"/g)].map((match) => match[1]);
 
   assert.ok(imports.includes("chat.mjs"));
   for (const name of imports) {

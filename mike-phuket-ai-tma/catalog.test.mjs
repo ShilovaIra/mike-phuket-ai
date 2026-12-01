@@ -163,14 +163,16 @@ test("home recommendations list every partner, then only unbound Mike picks", ()
       blurb: "",
       logo_url: "",
       sort_order: 2,
+      type: "esim",
       type_label: "eSIM",
     },
     {
       id: "p-money",
       name: "Money Shop",
-      blurb: "Обмен",
+      blurb: "Обмен на Бали",
       logo_url: "https://cdn.example/logo.png",
       sort_order: 1,
+      type: "money_exchange",
       type_label: "Обмен",
     },
   ];
@@ -190,15 +192,27 @@ test("home recommendations list every partner, then only unbound Mike picks", ()
   const names = (cards) => cards.map((card) => card.name);
 
   assert.deepEqual(view.recommendations.partners, [
-    { id: "p-money", name: "Money Shop", logoUrl: "https://cdn.example/logo.png", typeLabel: "Обмен" },
-    { id: "p-esim", name: "Mike eSIM", logoUrl: "", typeLabel: "eSIM" },
+    {
+      id: "p-money",
+      name: "Money Shop",
+      logoUrl: "https://cdn.example/logo.png",
+      type: "money_exchange",
+      description: "Обмен на Бали",
+    },
+    {
+      id: "p-esim",
+      name: "Mike eSIM",
+      logoUrl: "",
+      type: "esim",
+      description: "eSIM",
+    },
   ]);
   assert.deepEqual(names(view.recommendations.places), ["Якорная"]);
   assert.equal(names(view.recommendations.places).includes("Касса"), false);
   assert.equal(names(view.places.places).includes("Касса"), false);
 });
 
-test("a recommended partner carries its type label", () => {
+test("a partner description prefers the blurb and falls back to the type label", () => {
   const view = homeView(
     [
       {
@@ -213,11 +227,11 @@ test("a recommended partner carries its type label", () => {
   );
 
   assert.deepEqual(view.recommendations.partners, [
-    { id: "p-esim", name: "Mike eSIM", logoUrl: "", typeLabel: "eSIM" },
+    { id: "p-esim", name: "Mike eSIM", logoUrl: "", type: "", description: "eSIM" },
   ]);
 });
 
-test("a partner with a blank type label has no type line", () => {
+test("a partner with a blank blurb and type label has no description", () => {
   const view = homeView(
     [
       { id: "p-blank", name: "Boomerang", logo_url: "", sort_order: 1, type_label: "" },
@@ -227,7 +241,7 @@ test("a partner with a blank type label has no type line", () => {
   );
 
   assert.deepEqual(
-    view.recommendations.partners.map((partner) => partner.typeLabel),
+    view.recommendations.partners.map((partner) => partner.description),
     ["", ""],
   );
 });
@@ -312,7 +326,22 @@ test("the place screen opens the maps link and keeps the badge", () => {
   assert.equal(view.mapsUrl, "https://maps.example/promthep");
   assert.equal(view.mapsLabel, "Открыть в картах");
   assert.equal(view.badge, true);
+  assert.equal(view.showBlurb, true);
   assert.equal(view.blurb, "Закат");
   assert.equal(view.name, "Якорная");
   assert.equal(view.category, "Пляж");
+  assert.equal(view.ask.draft, "Расскажи подробнее о месте Якорная");
+  assert.equal(view.ask.title, "Спросите Майка");
+  assert.equal(view.ask.subtitle, "Узнайте больше об этом месте");
+});
+
+test("the place screen drops an empty description, category, and map", () => {
+  const view = placeView({ ...plain, category: "  ", blurb: "  \n", maps_url: "  ", mike_recommends: false });
+
+  assert.equal(view.category, "");
+  assert.equal(view.showBlurb, false);
+  assert.equal(view.mapsUrl, null);
+  assert.equal(view.mapsLabel, null);
+  assert.equal(view.badge, false);
+  assert.equal(view.ask.draft, "Расскажи подробнее о месте Анапа");
 });

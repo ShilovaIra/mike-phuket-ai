@@ -21,12 +21,16 @@ test("fullscreen headers clear Telegram Close by summing both safe areas", () =>
   assert.doesNotMatch(rule(".hero-copy"), /var\(--chrome-top\)/, "the home photo must move, not the title inside it");
 });
 
-test("place back and heart sit above the photo", () => {
+test("place back and heart sit on the photo and clear Telegram Close", () => {
   const tools = rule(".cover-tools");
-  assert.match(tools, /var\(--chrome-top\)/, "the strip still clears Telegram Close");
-  assert.doesNotMatch(tools, /position:\s*absolute/, "the strip must not overlay the place photo");
+  assert.match(tools, /var\(--chrome-top\)/, "the controls still clear Telegram Close");
+  assert.match(tools, /position:\s*absolute/, "the controls sit on the photograph");
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
-  const toolsAt = html.indexOf('class="cover-tools"');
-  const coverAt = html.indexOf('<header class="cover">');
-  assert.ok(toolsAt !== -1 && coverAt !== -1 && toolsAt < coverAt, "the control strip comes before the photo");
+  const place = html.slice(html.indexOf('id="place"'), html.indexOf('id="partner"'));
+  const heroAt = place.indexOf('class="place-hero"');
+  const toolsAt = place.indexOf('class="cover-tools"');
+  assert.ok(heroAt !== -1 && toolsAt > heroAt, "the controls are inside the hero");
+  assert.equal(place.includes("mike-recommends.png"), false);
+  assert.match(place, /Выбор Майка/);
+  assert.equal(place.includes('class="tabs'), false);
 });

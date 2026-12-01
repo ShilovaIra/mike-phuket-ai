@@ -76,6 +76,12 @@ export function directoryView(partners, places, saved) {
   };
 }
 
+function partnerDescription(partner) {
+  const blurb = (partner.blurb || "").trim();
+  if (blurb) return blurb;
+  return (partner.type_label || "").trim();
+}
+
 export function homeView(partners, places) {
   const listed = [...partners].sort(
     (a, b) =>
@@ -87,7 +93,8 @@ export function homeView(partners, places) {
         id: partner.id,
         name: partner.name,
         logoUrl: partner.logo_url || "",
-        typeLabel: partner.type_label || "",
+        type: partner.type || "",
+        description: partnerDescription(partner),
       })),
       places: places
         .filter((place) => !place.partner && place.mike_recommends)
@@ -113,13 +120,23 @@ export function partnerPage(partner, places) {
 }
 
 export function placeView(place) {
+  const name = place.name || "";
+  const category = (place.category || "").trim();
+  const blurb = place.blurb || "";
+  const mapsUrl = String(place.maps_url || "").trim();
   return {
-    name: place.name,
-    category: place.category,
-    blurb: place.blurb,
+    name,
+    category,
+    blurb,
+    showBlurb: blurb.trim().length > 0,
     photoUrl: photoUrl(place.photo_url),
-    badge: place.mike_recommends,
-    mapsUrl: place.maps_url,
-    mapsLabel: MAPS_LABEL,
+    badge: Boolean(place.mike_recommends),
+    mapsUrl: mapsUrl || null,
+    mapsLabel: mapsUrl ? MAPS_LABEL : null,
+    ask: {
+      title: "Спросите Майка",
+      subtitle: "Узнайте больше об этом месте",
+      draft: `Расскажи подробнее о месте ${name}`,
+    },
   };
 }

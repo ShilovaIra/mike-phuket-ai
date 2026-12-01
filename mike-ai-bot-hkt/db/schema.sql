@@ -429,6 +429,14 @@ FROM (
 ) AS seed(slug, label, sort_order)
 WHERE NOT EXISTS (SELECT 1 FROM place_categories);
 
+INSERT INTO place_categories (slug, label, sort_order)
+VALUES
+    ('excursion', 'Экскурсии', 60),
+    ('sight', 'Достопримечательности', 70),
+    ('exchange', 'Обмен', 80),
+    ('vehicle', 'Транспорт', 90)
+ON CONFLICT (slug) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS places (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
@@ -545,3 +553,13 @@ CREATE TABLE IF NOT EXISTS interval_broadcasts (
 
 ALTER TABLE interval_broadcasts
     ADD COLUMN IF NOT EXISTS last_message_id UUID;
+
+CREATE TABLE IF NOT EXISTS place_map_opens (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    partner_id UUID NOT NULL REFERENCES partners (id) ON DELETE CASCADE,
+    place_id UUID REFERENCES places (id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS place_map_opens_partner
+    ON place_map_opens (partner_id);

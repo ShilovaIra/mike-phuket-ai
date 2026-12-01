@@ -30,7 +30,7 @@
       href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=50" />
+    <link rel="stylesheet" href="./styles.css?v=67" />
   </head>
   <body>
     <a class="skip" href="#home">К экранам</a>
@@ -52,6 +52,64 @@
               </div>
               <p class="bubble">Привет! Я Майк. Спрашивай что угодно о Пхукете.</p>
             </header>
+            <form class="home-ask" action="#">
+              <svg class="home-ask-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 13.6 8.4 19.5 10 13.6 11.6 12 17.5 10.4 11.6 4.5 10 10.4 8.4 12 2.5Z" fill="currentColor" /><path d="M18 14.2 18.7 16.3 20.8 17 18.7 17.7 18 19.8 17.3 17.7 15.2 17 17.3 16.3 18 14.2Z" fill="currentColor" /></svg>
+              <input type="text" placeholder="Спроси Майка о чём угодно..." autocomplete="off" enterkeyhint="send" aria-label="Спроси Майка" />
+              <button type="submit" aria-label="Спросить Майка">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h12M13 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            </form>
+
+            <nav class="topic-grid" aria-label="Категории">
+              <a class="topic-tile" href="#beaches">
+                <span class="topic-art">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v7a2 2 0 0 0 4 0" /><path d="M12 2v2" /><path d="M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z" /></svg>
+                </span>
+                <span>Пляжи</span>
+              </a>
+              <a class="topic-tile" href="#food">
+                <span class="topic-art">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></svg>
+                </span>
+                <span>Еда</span>
+              </a>
+              <a class="topic-tile" href="#excursions">
+                <span class="topic-art">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></svg>
+                </span>
+                <span>Экскурсии</span>
+              </a>
+              <a class="topic-tile" href="#exchange">
+                <span class="topic-art">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></svg>
+                </span>
+                <span>Обмен</span>
+              </a>
+              <a class="topic-tile" href="#transport">
+                <span class="topic-art">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /><path d="M7 14h.01" /><path d="M17 14h.01" /><rect width="18" height="8" x="3" y="10" rx="2" /><path d="M5 18v2" /><path d="M19 18v2" /></svg>
+                </span>
+                <span>Транспорт</span>
+              </a>
+              <a class="topic-tile" href="#chat" data-opener="property">
+                <span class="topic-art">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+                </span>
+                <span>Жильё</span>
+              </a>
+              <a class="topic-tile" href="#esim">
+                <span class="topic-art">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /><path d="M12 18h.01" /></svg>
+                </span>
+                <span>eSIM</span>
+              </a>
+              <a class="topic-tile" href="#chat" data-opener="other">
+                <span class="topic-art">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
+                </span>
+                <span>Другое</span>
+              </a>
+            </nav>
 
             <div class="sheet" hidden>
               <label class="search">
@@ -65,31 +123,27 @@
             </div>
 
             <div class="row-head" data-recommendations-head hidden>
-              <h2>Рекомендации для вас</h2>
-              <a class="text-link" href="#recommendations">Смотреть все</a>
+              <h2>Полезно в поездке</h2>
+              <a class="text-link" href="#recommendations" aria-label="Все — Полезно в поездке">Все<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
             </div>
             <div class="rec-row" data-recommendations tabindex="0"></div>
             <div class="row-head" data-places-head hidden>
               <h2>Места</h2>
-              <a class="text-link" href="#places">Смотреть все</a>
+              <a class="text-link" href="#places" aria-label="Все — Места">Все<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
             </div>
             <div class="rec-row" data-home-places tabindex="0"></div>
             <p class="recs-empty" data-recs-empty hidden>Пока нет мест</p>
           </div>
           <div class="dock">
-            <button class="ask stub" type="button">Спросите Майка о Пхукете</button>
             <nav class="tabs tabs-bar" aria-label="Разделы">
               <a class="tab is-on" href="#home" aria-current="page">
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>
                 Главная
               </a>
-              <span class="tab is-soon" aria-disabled="true" aria-label="Карта, скоро">
-                <span class="tab-mark">
-                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
-                  <span class="soon">скоро</span>
-                </span>
+              <a class="tab" href="#map">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
                 Карта
-              </span>
+              </a>
               <a class="tab" href="#chat">
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
                 Чат
@@ -106,13 +160,13 @@
           </div>
         </section>
 
-        <section class="screen screen-directory" id="recommendations" aria-label="Рекомендации">
+        <section class="screen screen-directory" id="recommendations" aria-label="Полезно в поездке">
           <div class="directory-scroll">
             <a class="directory-back" href="#home">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               На главную
             </a>
-            <h1>Рекомендации</h1>
+            <h1>Полезно в поездке</h1>
             <div class="directory" data-directory="recommendations"></div>
           </div>
           <div class="dock">
@@ -122,13 +176,10 @@
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>
                 Главная
               </a>
-              <span class="tab is-soon" aria-disabled="true" aria-label="Карта, скоро">
-                <span class="tab-mark">
-                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
-                  <span class="soon">скоро</span>
-                </span>
+              <a class="tab" href="#map">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
                 Карта
-              </span>
+              </a>
               <a class="tab" href="#chat">
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
                 Чат
@@ -161,13 +212,126 @@
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>
                 Главная
               </a>
-              <span class="tab is-soon" aria-disabled="true" aria-label="Карта, скоро">
-                <span class="tab-mark">
-                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
-                  <span class="soon">скоро</span>
-                </span>
+              <a class="tab" href="#map">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
                 Карта
-              </span>
+              </a>
+              <a class="tab" href="#chat">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
+                Чат
+              </a>
+              <a class="tab" href="#saved">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
+                Избранное
+              </a>
+              <a class="tab" href="#profile">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M5.5 19.2c1.2-3 3.5-4.4 6.5-4.4s5.3 1.4 6.5 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+                Профиль
+              </a>
+            </nav>
+          </div>
+        </section>
+
+        <section class="screen screen-directory" id="topic" aria-label="Категория">
+          <div class="directory-scroll">
+            <a class="directory-back" href="#home">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              На главную
+            </a>
+            <h1 data-topic-title></h1>
+            <p class="topic-empty" data-topic-empty hidden></p>
+            <div class="directory" data-directory="topic"></div>
+            <div class="esim" data-esim hidden>
+              <div class="esim-hero">
+                <div class="esim-art">
+                  <svg viewBox="0 0 72 72" width="68" height="68" aria-hidden="true">
+                    <rect x="18" y="8" width="30" height="54" rx="7" fill="none" stroke="currentColor" stroke-width="2.25" />
+                    <rect x="26" y="28" width="14" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2.25" />
+                    <path d="M26 34h14M30.5 34v10M35.5 34v10" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" />
+                    <path d="M52 18a7 7 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" />
+                    <path d="M57 14a13 13 0 0 1 0 17" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <h1>Интернет в Таиланде</h1>
+                <p>Оставайтесь на связи с Mike eSIM</p>
+              </div>
+              <div class="esim-benefits">
+                <div class="esim-benefit">
+                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M12 18h.01" /></svg>
+                  <b>Без физической SIM</b>
+                  <p>Цифровая SIM&#8209;карта</p>
+                </div>
+                <div class="esim-benefit">
+                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" /></svg>
+                  <b>Для путешествий</b>
+                  <p>Интернет в Таиланде</p>
+                </div>
+                <div class="esim-benefit">
+                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
+                  <b>Через Telegram</b>
+                  <p>Удобное оформление</p>
+                </div>
+                <div class="esim-benefit">
+                  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 20h.01" /><path d="M2 8.82a15 15 0 0 1 20 0" /><path d="M5 12.859a10 10 0 0 1 14 0" /><path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg>
+                  <b>Всегда на связи</b>
+                  <p>Карты, такси и общение</p>
+                </div>
+              </div>
+              <div class="esim-offer">
+                <button class="esim-cta" type="button" data-esim-offer>
+                  Выбрать тариф eSIM
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>
+                </button>
+                <p>Вы перейдёте в Telegram-бот Mike eSIM</p>
+              </div>
+              <section class="esim-steps" aria-labelledby="esim-steps-title">
+                <h2 id="esim-steps-title">Как это работает?</h2>
+                <div class="esim-step">
+                  <span class="esim-num">1</span>
+                  <div>
+                    <b>Выберите тариф</b>
+                    <p>Подберите подходящий пакет интернета</p>
+                  </div>
+                </div>
+                <div class="esim-step">
+                  <span class="esim-num">2</span>
+                  <div>
+                    <b>Установите eSIM</b>
+                    <p>Следуйте инструкции по установке</p>
+                  </div>
+                </div>
+                <div class="esim-step">
+                  <span class="esim-num">3</span>
+                  <div>
+                    <b>Подключитесь к сети</b>
+                    <p>Пользуйтесь интернетом в поездке</p>
+                  </div>
+                </div>
+              </section>
+              <a class="esim-help" href="#chat">
+                <svg class="esim-help-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></svg>
+                <span class="esim-help-copy">
+                  <b>Остались вопросы?</b>
+                  <p>Майк поможет разобраться с мобильным интернетом в Таиланде.</p>
+                </span>
+                <span class="esim-help-go">
+                  Спросить Майка
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                </span>
+              </a>
+            </div>
+          </div>
+          <div class="dock">
+            <button class="ask stub" type="button">Спросите Майка о Пхукете</button>
+            <nav class="tabs tabs-bar" aria-label="Разделы">
+              <a class="tab is-on" href="#home" aria-current="page">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>
+                Главная
+              </a>
+              <a class="tab" href="#map">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>
+                Карта
+              </a>
               <a class="tab" href="#chat">
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>
                 Чат
@@ -205,26 +369,46 @@
 
         <section class="screen screen-place" id="place" aria-label="Место">
           <article class="place">
-            <div class="cover-tools">
-              <a class="icon-btn icon-ghost" href="#home" data-place-back aria-label="Назад">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </a>
-              <button class="icon-btn icon-ghost" type="button" data-place-save aria-pressed="false" aria-label="В избранное">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>
-              </button>
+            <div class="place-scroll">
+              <header class="place-hero">
+                <img class="place-hero-photo" data-place-photo alt="" src="./assets/empty_picture_placeholder.jpg" />
+                <div class="cover-tools">
+                  <a class="place-float" href="#home" data-place-back aria-label="Назад">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </a>
+                  <button class="place-float" type="button" data-place-save aria-pressed="false" aria-label="В избранное">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </button>
+                </div>
+                <p class="place-badge" data-place-badge hidden>
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /><path d="M20 3v4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /><path d="M22 5h-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /><path d="M4 17v2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /><path d="M5 18H3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></svg>
+                  Выбор Майка
+                </p>
+              </header>
+              <div class="place-main">
+                <p class="place-kicker" data-place-category hidden></p>
+                <h1 data-place-name></h1>
+                <p class="place-save-error" data-place-save-error hidden></p>
+                <section class="place-about" data-place-about hidden>
+                  <h2>Об этом месте</h2>
+                  <p class="prose" data-place-blurb></p>
+                </section>
+                <a class="place-ask" href="#chat" data-place-ask data-draft="">
+                  <span class="place-ask-face">
+                    <img src="./assets/hero-mike.jpg" alt="" width="923" height="1024" />
+                  </span>
+                  <span class="place-ask-copy">
+                    <b data-place-ask-title>Спросите Майка</b>
+                    <small data-place-ask-subtitle>Узнайте больше об этом месте</small>
+                  </span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </a>
+              </div>
             </div>
-            <header class="cover">
-              <img class="cover-photo" data-place-photo alt="" />
-              <img class="recommend-badge" data-place-badge src="./assets/mike-recommends.png" alt="MIKE рекомендует" hidden />
-            </header>
-            <div class="place-body">
-              <h1 data-place-name></h1>
-              <p class="sub" data-place-category></p>
-              <p class="prose" data-place-blurb></p>
-              <p class="place-save-error" data-place-save-error hidden></p>
+            <div class="place-dock" data-place-dock hidden>
               <a class="cta" data-place-maps href="" target="_blank" rel="noopener">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h12M13 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                Открыть в картах
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11 22 2 13 21 11 13 3 11Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span>Открыть в картах</span>
               </a>
             </div>
           </article>
@@ -303,17 +487,36 @@
         <section class="screen screen-tab" id="map" aria-label="Карта">
           <header class="tab-head">
             <h1>Карта</h1>
+            <p class="map-intro">Здесь места острова. Выберите категорию или нажмите на метку.</p>
+            <div class="map-filters" role="toolbar" aria-label="Категории" data-map-filters></div>
           </header>
           <div class="map-fill">
-            <svg class="island" viewBox="0 0 360 520" role="img" aria-label="Пхукет">
-              <rect width="360" height="520" fill="#d5ecf8" />
-              <path fill="#9fc98e" d="M150 70c28 4 48 28 58 52 16 8 40 14 48 36 10 22 2 42-12 56 14 12 28 32 20 54-8 24-36 32-50 50-10 14-6 36 4 50-18 18-50 14-72 26-24 10-32 36-56 38-28 4-50-18-74-14-22 4-40 22-62 14-24-8-28-36-50-46-18-10-42-8-54-28-10-22 4-42 14-60 8-14 4-32-8-46-14-18-10-46 8-60 18-14 42-10 56-26 12-14 14-36 32-42 22-10 50-4 70-14 18-8 32-26 54-28 14-2 32 0 46 4Z" />
-              <text x="168" y="250" text-anchor="middle" fill="#1d4e38" font-size="14" font-weight="700" font-family="Golos Text, sans-serif">ПХУКЕТ</text>
-            </svg>
+            <div class="map-canvas" data-map></div>
+            <button class="map-locate" type="button" data-map-locate hidden aria-label="Где я">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" fill="currentColor" />
+                <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7" />
+                <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+              </svg>
+            </button>
+            <p class="map-empty" data-map-empty hidden></p>
+            <p class="map-locate-banner" data-map-locate-banner hidden></p>
+            <p class="map-note" data-map-note hidden></p>
+            <article class="map-card" data-map-card hidden>
+            <img class="map-card-photo" data-map-card-photo alt="" />
+            <div class="map-card-copy">
+              <div class="map-card-main">
+                <h2 data-map-card-name></h2>
+                <p class="map-card-category" data-map-card-category></p>
+                <p class="map-card-description" data-map-card-description hidden></p>
+              </div>
+              <button class="map-card-open" type="button" data-map-card-open>Открыть</button>
+            </div>
+          </article>
           </div>
           <nav class="tabs tabs-bar" aria-label="Разделы">
             <a class="tab" href="#home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>Главная</a>
-            <span class="tab is-soon" aria-disabled="true" aria-label="Карта, скоро"><span class="tab-mark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg><span class="soon">скоро</span></span>Карта</span>
+            <a class="tab is-on" href="#map" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="currentColor" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>Карта</a>
             <a class="tab" href="#chat"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>Чат</a>
             <a class="tab" href="#saved"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>Избранное</a>
             <a class="tab" href="#profile"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M5.5 19.2c1.2-3 3.5-4.4 6.5-4.4s5.3 1.4 6.5 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>Профиль</a>
@@ -341,21 +544,44 @@
           </form>
           <nav class="tabs tabs-bar" aria-label="Разделы">
             <a class="tab" href="#home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>Главная</a>
-            <span class="tab is-soon" aria-disabled="true" aria-label="Карта, скоро"><span class="tab-mark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg><span class="soon">скоро</span></span>Карта</span>
+            <a class="tab" href="#map"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>Карта</a>
             <a class="tab is-on" href="#chat" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="currentColor" /></svg>Чат</a>
             <a class="tab" href="#saved"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>Избранное</a>
             <a class="tab" href="#profile"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M5.5 19.2c1.2-3 3.5-4.4 6.5-4.4s5.3 1.4 6.5 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>Профиль</a>
           </nav>
         </section>
 
-        <section class="screen screen-tab" id="saved" aria-label="Избранное">
-          <header class="tab-head"><h1>Избранное</h1></header>
-          <div class="directory-scroll saved-directory" data-saved>
-            <p class="saved-empty" data-saved-empty>Пока ничего не сохранено</p>
+        <section class="screen screen-tab" id="saved" aria-label="Избранное" aria-busy="true">
+          <div class="saved-scroll" data-saved>
+            <header class="tab-head saved-head">
+              <h1>Избранное</h1>
+              <p class="saved-lead" data-saved-count hidden></p>
+            </header>
+            <div class="saved-loading" data-saved-loading aria-hidden="true">
+              <div class="saved-skeleton"></div>
+              <div class="saved-skeleton"></div>
+            </div>
+            <div class="saved-status" data-saved-error role="alert" hidden>
+              <p data-saved-error-text>Не удалось загрузить избранное</p>
+              <button class="saved-retry" type="button" data-saved-retry>Повторить</button>
+            </div>
+            <div class="saved-empty" data-saved-empty hidden>
+              <div class="saved-empty-art">
+                <svg class="saved-empty-mark" viewBox="0 0 76 76" width="76" height="76" aria-hidden="true">
+                  <path d="M16 24.5 28.5 18.5 38 24.5 47.5 18.5 60 24.5 60 54.5 47.5 60.5 38 54.5 28.5 60.5 16 54.5Z" fill="var(--saved-art)" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+                  <path d="M28.5 18.5v42M47.5 18.5v42" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                  <path d="M38 45.2c0 0-5.6-3.5-5.6-6.8a3.15 3.15 0 0 1 5.6-2 3.15 3.15 0 0 1 5.6 2c0 3.3-5.6 6.8-5.6 6.8z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h2>Ваше путешествие начинается здесь</h2>
+              <p>Сохраняйте понравившиеся пляжи, рестораны и полезные сервисы, чтобы не потерять их во время поездки.</p>
+              <a class="saved-explore" href="#home">Исследовать Пхукет</a>
+            </div>
+            <div class="saved-list" data-saved-list hidden></div>
           </div>
           <nav class="tabs tabs-bar" aria-label="Разделы">
             <a class="tab" href="#home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>Главная</a>
-            <span class="tab is-soon" aria-disabled="true" aria-label="Карта, скоро"><span class="tab-mark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg><span class="soon">скоро</span></span>Карта</span>
+            <a class="tab" href="#map"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>Карта</a>
             <a class="tab" href="#chat"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>Чат</a>
             <a class="tab is-on" href="#saved" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="currentColor" /></svg>Избранное</a>
             <a class="tab" href="#profile"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7" /><path d="M5.5 19.2c1.2-3 3.5-4.4 6.5-4.4s5.3 1.4 6.5 4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>Профиль</a>
@@ -390,7 +616,7 @@
           <a class="profile-credit" href="https://phuketpromax.com/clip4" target="_blank" rel="noopener">Phuket Pro Max</a>
           <nav class="tabs tabs-bar" aria-label="Разделы">
             <a class="tab" href="#home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>Главная</a>
-            <span class="tab is-soon" aria-disabled="true" aria-label="Карта, скоро"><span class="tab-mark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg><span class="soon">скоро</span></span>Карта</span>
+            <a class="tab" href="#map"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>Карта</a>
             <a class="tab" href="#chat"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>Чат</a>
             <a class="tab" href="#saved"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>Избранное</a>
             <a class="tab is-on" href="#profile" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="currentColor" /><path d="M5.5 19.2c1.2-3 3.5-4.4 6.5-4.4s5.3 1.4 6.5 4.4" fill="currentColor" /></svg>Профиль</a>
@@ -411,7 +637,7 @@
           </div>
           <nav class="tabs tabs-bar" aria-label="Разделы">
             <a class="tab" href="#home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" /></svg>Главная</a>
-            <span class="tab is-soon" aria-disabled="true" aria-label="Карта, скоро"><span class="tab-mark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg><span class="soon">скоро</span></span>Карта</span>
+            <a class="tab" href="#map"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" /><circle cx="12" cy="10" r="2.2" fill="currentColor" /></svg>Карта</a>
             <a class="tab" href="#chat"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3.2V6.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /></svg>Чат</a>
             <a class="tab" href="#saved"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.7" /></svg>Избранное</a>
             <a class="tab is-on" href="#profile" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="currentColor" /><path d="M5.5 19.2c1.2-3 3.5-4.4 6.5-4.4s5.3 1.4 6.5 4.4" fill="currentColor" /></svg>Профиль</a>
@@ -422,11 +648,17 @@
       <aside class="studio-spec">
         <p class="kicker">v2 · шаг 2 презентации</p>
         <h2>Экраны приложения</h2>
-        <p>Нижние вкладки открывают чат, избранное и профиль. Чат отвечает Майком. Карта отмечена «скоро» и не открывается. «О приложении» открывает описание.</p>
+        <p>Нижние вкладки открывают карту, чат, избранное и профиль. Карта ставит метку на каждое видимое место. Чат отвечает Майком. «О приложении» открывает описание.</p>
         <nav class="rail" aria-label="Экраны макета">
           <a href="#home">Главная</a>
-          <a href="#recommendations">Рекомендации</a>
+          <a href="#recommendations">Полезно в поездке</a>
           <a href="#places">Места</a>
+          <a href="#beaches">Пляжи</a>
+          <a href="#food">Еда</a>
+          <a href="#excursions">Экскурсии</a>
+          <a href="#exchange">Обмен</a>
+          <a href="#transport">Транспорт</a>
+          <a href="#esim">eSIM</a>
           <a href="#map">Карта</a>
           <a href="#chat">Чат</a>
           <a href="#saved">Избранное</a>
@@ -508,9 +740,12 @@
       }
     </script>
     <script type="module">
-      import { directoryView, homeView, partnerPage, placeView } from "./catalog.mjs";
-      import { canSend, failureView, loadThread, postMessage, threadView, waitingView } from "./chat.mjs";
-      import { favouritesView, heartView, loadFavourites, openSession, setSaved } from "./favourites.mjs";
+      import { directoryView, homeView, partnerPage, placeView } from "./catalog.mjs?v=67";
+      import { OPENER_TEXT, topicByHash, topicView } from "./categories.mjs";
+      import { ESIM_TOPIC_ID, esimDestination, loadOffer, offerPlan, offerResult, openTrackedUrl, partnerHash } from "./esim.mjs";
+      import { emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, MAP_FILTERS, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
+      import { canSend, failureView, homeAsk, loadThread, postMessage, postOpener, replyBubbles, threadView, waitingView } from "./chat.mjs";
+      import { heartView, loadFavourites, openSession, savedScreen, setSaved, withoutFavourite } from "./favourites.mjs?v=66";
       import { descriptionParts } from "./description.mjs";
       import { profileView } from "./profile.mjs";
 
@@ -557,6 +792,7 @@
       var placesDirectory = document.querySelector("[data-directory=places]");
       var catalogPlaces = [];
       var catalogPartners = [];
+      var catalogState = "loading";
       var home = null;
       var favouriteItems = [];
       var favouritePlaces = [];
@@ -577,8 +813,15 @@
       var partnerBack = document.querySelector("[data-partner-back]");
       var partnerHeart = document.querySelector("[data-partner-save]");
       var partnerSaveError = document.querySelector("[data-partner-save-error]");
-      var savedList = document.querySelector("[data-saved]");
+      var savedScreenEl = document.getElementById("saved");
+      var savedCount = document.querySelector("[data-saved-count]");
+      var savedLoading = document.querySelector("[data-saved-loading]");
+      var savedError = document.querySelector("[data-saved-error]");
+      var savedErrorText = document.querySelector("[data-saved-error-text]");
       var savedEmpty = document.querySelector("[data-saved-empty]");
+      var savedList = document.querySelector("[data-saved-list]");
+      var favouritesState = initData ? "loading" : "ready";
+      var savedRowError = null;
       cover.addEventListener("error", function () {
         if (!cover.src.endsWith("empty_picture_placeholder.jpg")) {
           cover.src = "./assets/empty_picture_placeholder.jpg";
@@ -633,14 +876,28 @@
         var view = placeView(place);
         cover.src = view.photoUrl;
         document.querySelector("[data-place-name]").textContent = view.name;
-        document.querySelector("[data-place-category]").textContent = view.category;
-        fillDescription(document.querySelector("[data-place-blurb]"), view.blurb);
+        var category = document.querySelector("[data-place-category]");
+        category.textContent = view.category;
+        category.hidden = !view.category;
+        var about = document.querySelector("[data-place-about]");
+        about.hidden = !view.showBlurb;
+        var blurb = document.querySelector("[data-place-blurb]");
+        if (view.showBlurb) fillDescription(blurb, view.blurb);
+        else blurb.replaceChildren();
         var maps = document.querySelector("[data-place-maps]");
-        maps.href = view.mapsUrl;
-        maps.lastChild.textContent = view.mapsLabel;
+        var dock = document.querySelector("[data-place-dock]");
+        dock.hidden = !view.mapsUrl;
+        maps.href = view.mapsUrl ? externalUrl(view.mapsUrl, window.location.origin) : "";
+        maps.querySelector("span").textContent = view.mapsLabel || "";
         var badge = document.querySelector("[data-place-badge]");
         badge.hidden = !view.badge;
+        var ask = document.querySelector("[data-place-ask]");
+        ask.setAttribute("data-draft", view.ask.draft);
+        document.querySelector("[data-place-ask-title]").textContent = view.ask.title;
+        document.querySelector("[data-place-ask-subtitle]").textContent = view.ask.subtitle;
         backLink.href = back;
+        var scroller = document.querySelector(".place-scroll");
+        if (scroller) scroller.scrollTop = 0;
         paintHeart();
       }
 
@@ -662,24 +919,21 @@
         });
         photo.src = card.photoUrl;
         photoWrap.appendChild(photo);
-        if (card.badge) {
-          var badge = document.createElement("img");
-          badge.className = "recommend-badge";
-          badge.src = "./assets/mike-recommends.png";
-          badge.alt = "MIKE рекомендует";
-          photoWrap.appendChild(badge);
-        }
+        if (card.badge) photoWrap.appendChild(choiceBadge());
         link.appendChild(photoWrap);
 
+        var copy = document.createElement("span");
+        copy.className = "place-copy";
         var title = document.createElement("span");
         title.className = "rec-title";
         title.textContent = card.name;
-        link.appendChild(title);
+        copy.appendChild(title);
 
         var meta = document.createElement("span");
         meta.className = "rec-meta";
         meta.textContent = card.category;
-        link.appendChild(meta);
+        copy.appendChild(meta);
+        link.appendChild(copy);
         return link;
       }
 
@@ -709,7 +963,7 @@
         if (card.mapsUrl) {
           var maps = document.createElement("a");
           maps.className = "office-maps";
-          maps.href = card.mapsUrl;
+          maps.href = externalUrl(card.mapsUrl, window.location.origin);
           maps.target = "_blank";
           maps.rel = "noopener";
           maps.textContent = card.mapsLabel;
@@ -738,13 +992,77 @@
         return (name || "").trim().charAt(0).toUpperCase();
       }
 
+      var PARTNER_ICONS = {
+        excursions: '<circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />',
+        money_exchange: '<path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" />',
+        vehicle_rental: '<path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /><path d="M7 14h.01" /><path d="M17 14h.01" /><rect width="18" height="8" x="3" y="10" rx="2" /><path d="M5 18v2" /><path d="M19 18v2" />',
+        esim: '<rect x="6" y="2" width="12" height="20" rx="2" ry="2" /><path d="M12 18h.01" />',
+      };
+
+      function partnerIcon(type) {
+        var body = PARTNER_ICONS[type];
+        if (!body) return null;
+        return strokeIcon(body, 26);
+      }
+
+      var SAVED_ICONS = {
+        beach: '<path d="M12 13v7a2 2 0 0 0 4 0" /><path d="M12 2v2" /><path d="M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z" />',
+        food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />',
+        pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" />',
+        compass: '<circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />',
+        briefcase: '<path d="M12 12h.01" /><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /><path d="M22 13a18.15 18.15 0 0 1-20 0" /><rect width="20" height="14" x="2" y="6" rx="2" />',
+        sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" />',
+        chevron: '<path d="m9 18 6-6-6-6" />',
+      };
+
+      function strokeIcon(body, size) {
+        var wrap = document.createElement("div");
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
+        return wrap.firstElementChild;
+      }
+
+      function choiceBadge() {
+        var badge = document.createElement("span");
+        badge.className = "choice-badge";
+        var wrap = document.createElement("div");
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></svg>';
+        badge.appendChild(wrap.firstElementChild);
+        var label = document.createElement("span");
+        label.textContent = "Выбор Майка";
+        badge.appendChild(label);
+        return badge;
+      }
+
+      function fillPartnerFallback(mark, partner) {
+        mark.replaceChildren();
+        var icon = partnerIcon(partner.type);
+        if (icon) {
+          mark.appendChild(icon);
+          return;
+        }
+        mark.textContent = partnerInitial(partner.name);
+      }
+
+      function catalogPartner(id) {
+        return catalogPartners.find(function (partner) { return partner.id === id; }) || null;
+      }
+
+      function openCatalogPartner(partner, back, event) {
+        if (!partner) return;
+        if (partner.type === ESIM_TOPIC_ID) {
+          event.preventDefault();
+          if (location.hash !== "#" + ESIM_TOPIC_ID) location.hash = ESIM_TOPIC_ID;
+          return;
+        }
+        showPartner(partner, back);
+      }
+
       function createPartnerTile(partner) {
         var link = document.createElement("a");
         link.className = "partner-tile";
-        link.href = "#partner";
-        link.addEventListener("click", function () {
-          var source = catalogPartners.find(function (item) { return item.id === partner.id; });
-          if (source) showPartner(source, "#home");
+        link.href = partnerHash(partner);
+        link.addEventListener("click", function (event) {
+          openCatalogPartner(catalogPartner(partner.id) || partner, "#home", event);
         });
 
         var mark = document.createElement("span");
@@ -754,23 +1072,29 @@
           var logo = document.createElement("img");
           logo.alt = "";
           logo.addEventListener("error", function () {
-            mark.textContent = partnerInitial(partner.name);
+            fillPartnerFallback(mark, partner);
           });
           logo.src = partner.logoUrl;
           mark.appendChild(logo);
         } else {
-          mark.textContent = partnerInitial(partner.name);
+          fillPartnerFallback(mark, partner);
         }
         link.appendChild(mark);
+
+        var go = document.createElement("span");
+        go.className = "partner-go";
+        go.setAttribute("aria-hidden", "true");
+        go.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>';
+        link.appendChild(go);
 
         var title = document.createElement("span");
         title.className = "rec-title";
         title.textContent = partner.name;
         link.appendChild(title);
-        if (partner.typeLabel) {
+        if (partner.description) {
           var meta = document.createElement("span");
           meta.className = "rec-meta";
-          meta.textContent = partner.typeLabel;
+          meta.textContent = partner.description;
           link.appendChild(meta);
         }
         return link;
@@ -910,11 +1234,10 @@
 
         var link = document.createElement("a");
         link.className = "directory-link";
-        link.href = row.kind === "partner" ? "#partner" : "#place";
-        link.addEventListener("click", function () {
+        link.href = row.kind === "partner" ? partnerHash(catalogPartner(row.id)) : "#place";
+        link.addEventListener("click", function (event) {
           if (row.kind === "partner") {
-            var source = catalogPartners.find(function (partner) { return partner.id === row.id; });
-            if (source) showPartner(source, back);
+            openCatalogPartner(catalogPartner(row.id), back, event);
             return;
           }
           var place = catalogPlaces.find(function (candidate) { return candidate.id === row.id; });
@@ -978,41 +1301,409 @@
         rows.forEach(function (row) { list.appendChild(createDirectoryRow(row, back)); });
       }
 
+      var topicScreen = document.getElementById("topic");
+      var topicTitle = document.querySelector("[data-topic-title]");
+      var topicEmpty = document.querySelector("[data-topic-empty]");
+      var topicList = document.querySelector("[data-directory=topic]");
+      var topicAsk = topicScreen.querySelector(".ask");
+      var esimRoot = document.querySelector("[data-esim]");
+      var esimOfferButton = document.querySelector("[data-esim-offer]");
+      var esimOffer = { partnerId: null, url: "", loading: false };
+      var esimFlight = null;
+      var esimGeneration = 0;
+
+      function leaveEsim() {
+        esimGeneration += 1;
+        esimOffer = { partnerId: null, url: "", loading: false };
+        esimFlight = null;
+      }
+
+      function beginEsimOffer(partnerId) {
+        if (!initData) return Promise.resolve("");
+        var plan = offerPlan(esimOffer, partnerId);
+        esimOffer = plan.state;
+        if (!plan.request) {
+          if (plan.url) return Promise.resolve(plan.url);
+          return esimFlight || Promise.resolve("");
+        }
+        var requested = partnerId;
+        var generationAt = esimGeneration;
+        esimFlight = loadOffer({
+          partnerId: requested,
+          initData: initData,
+          fetch: window.fetch.bind(window),
+        })
+          .then(function (url) {
+            if (generationAt !== esimGeneration) return "";
+            esimOffer = offerResult(esimOffer, requested, url);
+            esimFlight = null;
+            return esimOffer.url || "";
+          })
+          .catch(function () {
+            if (generationAt !== esimGeneration) return "";
+            esimOffer = offerResult(esimOffer, requested, "");
+            esimFlight = null;
+            return "";
+          });
+        return esimFlight;
+      }
+
+      function openEsimOffer(url) {
+        if (!url) return;
+        var telegram = window.Telegram && window.Telegram.WebApp;
+        var mode = openTrackedUrl(url, telegram);
+        if (mode === "window") window.open(url, "_blank", "noopener");
+      }
+
+      if (esimOfferButton) {
+        esimOfferButton.addEventListener("click", function () {
+          var partnerId = catalogState === "ready" ? esimDestination(catalogPartners) : null;
+          beginEsimOffer(partnerId).then(openEsimOffer);
+        });
+      }
+
+      function renderTopic() {
+        var topic = topicByHash(location.hash);
+        if (!topic) {
+          topicScreen.classList.remove("is-open");
+          topicScreen.classList.remove("is-esim");
+          leaveEsim();
+          return;
+        }
+        var landing = topic.id === ESIM_TOPIC_ID;
+        topicScreen.classList.add("is-open");
+        topicScreen.classList.toggle("is-esim", landing);
+        topicScreen.setAttribute("aria-label", landing ? "Интернет в Таиланде" : topic.label);
+        esimRoot.hidden = !landing;
+        topicTitle.hidden = landing;
+        topicList.hidden = landing;
+        topicAsk.hidden = landing;
+        if (landing) {
+          topicEmpty.hidden = true;
+          if (catalogState === "ready") beginEsimOffer(esimDestination(catalogPartners));
+          return;
+        }
+        leaveEsim();
+        topicTitle.textContent = topic.label;
+        if (catalogState !== "ready") {
+          topicEmpty.hidden = catalogState !== "failed";
+          topicEmpty.textContent = catalogState === "failed" ? "Не удалось загрузить места" : "";
+          fillDirectory(topicList, [], "#" + topic.id);
+          return;
+        }
+        var view = topicView(topic, catalogPlaces, catalogPartners, savedIds());
+        topicEmpty.hidden = !view.empty;
+        topicEmpty.textContent = view.emptyText;
+        fillDirectory(topicList, view.rows, "#" + topic.id);
+      }
+
       function renderDirectories() {
         if (!home) return;
         var view = directoryView(catalogPartners, catalogPlaces, savedIds());
         fillDirectory(recommendationsDirectory, view.recommendations, "#recommendations");
         fillDirectory(placesDirectory, view.places, "#places");
+        renderTopic();
       }
 
       function renderHome() {
         home = homeView(catalogPartners, catalogPlaces);
-        var recommendationsEmpty = home.recommendations.partners.length === 0
-          && home.recommendations.places.length === 0;
+        var recommendationsEmpty = home.recommendations.partners.length === 0;
         var placesEmpty = home.places.places.length === 0;
         recommendationsHead.hidden = recommendationsEmpty;
         placesHead.hidden = placesEmpty;
         recsEmpty.hidden = !(recommendationsEmpty && placesEmpty);
         recsEmpty.textContent = "Пока нет мест";
-        fillRow(recommendationsRow, home.recommendations.partners, home.recommendations.places);
+        fillRow(recommendationsRow, home.recommendations.partners, []);
         fillRow(placesRow, [], home.places.places);
         renderDirectories();
       }
 
-      function renderSaved() {
-        var view = favouritesView(favouriteItems);
-        savedEmpty.hidden = !view.empty;
-        savedEmpty.textContent = "Пока ничего не сохранено";
-        savedList.querySelectorAll(".directory-row").forEach(function (node) { node.remove(); });
-        view.rows.forEach(function (row) {
-          savedList.appendChild(createDirectoryRow(row, "#saved"));
-        });
+      function openExternal(event, url) {
+        var href = externalUrl(url, window.location.origin);
+        event.currentTarget.href = href;
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if (tg && typeof tg.openLink === "function") {
+          event.preventDefault();
+          tg.openLink(href);
+        }
       }
 
-      function applyFavourites(items) {
-        favouriteItems = items;
-        favouritePlaces = items.filter(function (item) { return item.kind !== "partner"; });
-        favouritePartners = items.filter(function (item) { return item.kind === "partner"; });
+      function savedPhoto(mark, row, fallback) {
+        if (!row.imageUrl) {
+          fallback(mark);
+          return;
+        }
+        var image = document.createElement("img");
+        image.alt = "";
+        if (row.imageFit === "contain") image.className = "is-contain";
+        image.addEventListener("error", function () {
+          image.remove();
+          fallback(mark);
+        });
+        image.src = row.imageUrl;
+        mark.appendChild(image);
+      }
+
+      function placeFallback(row, mark) {
+        mark.appendChild(strokeIcon(SAVED_ICONS[row.icon] || SAVED_ICONS.pin, 28));
+      }
+
+      function serviceFallback(row, mark) {
+        var source = catalogPartners.find(function (partner) { return partner.id === row.id; });
+        var icon = source ? partnerIcon(source.type) : null;
+        mark.appendChild(icon || strokeIcon(SAVED_ICONS.briefcase, 26));
+      }
+
+      function savedHeart(row) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "saved-heart";
+        button.setAttribute("aria-pressed", "true");
+        button.setAttribute("aria-label", "Убрать из избранного");
+        button.appendChild(heartIcon());
+        button.addEventListener("click", function () {
+          removeFavourite(row);
+        });
+        return button;
+      }
+
+      function savedErrorLine() {
+        var error = document.createElement("p");
+        error.className = "saved-row-error";
+        error.hidden = true;
+        return error;
+      }
+
+      function openSavedPlace(row) {
+        var place = catalogPlaces.find(function (candidate) { return candidate.id === row.id; });
+        if (place) showPlace(place, "#saved");
+      }
+
+      function createSavedPlaceCard(row) {
+        var card = document.createElement("article");
+        card.className = "saved-place";
+        card.dataset.savedId = String(row.id);
+        card.dataset.savedKind = row.kind;
+
+        var body = document.createElement("div");
+        body.className = "saved-main";
+
+        var photoLink = document.createElement("a");
+        photoLink.className = "saved-photo-link";
+        photoLink.href = "#place";
+        photoLink.tabIndex = -1;
+        photoLink.setAttribute("aria-hidden", "true");
+        photoLink.addEventListener("click", function () { openSavedPlace(row); });
+        var photo = document.createElement("span");
+        photo.className = "saved-photo";
+        savedPhoto(photo, row, function (mark) { placeFallback(row, mark); });
+        photoLink.appendChild(photo);
+
+        var copy = document.createElement("span");
+        copy.className = "saved-copy";
+        var nameLink = document.createElement("a");
+        nameLink.className = "saved-name";
+        nameLink.href = "#place";
+        nameLink.addEventListener("click", function () { openSavedPlace(row); });
+        var title = document.createElement("b");
+        title.textContent = row.name;
+        var category = document.createElement("small");
+        category.textContent = row.subtitle;
+        nameLink.append(title, category);
+        copy.appendChild(nameLink);
+        if (row.mapsUrl) {
+          var maps = document.createElement("a");
+          maps.className = "saved-map";
+          maps.href = externalUrl(row.mapsUrl, window.location.origin);
+          maps.target = "_blank";
+          maps.rel = "noopener";
+          maps.setAttribute("aria-label", row.mapsLabel + ": " + row.name);
+          maps.appendChild(strokeIcon(SAVED_ICONS.pin, 14));
+          maps.appendChild(document.createTextNode(row.mapsLabel));
+          maps.addEventListener("click", function (event) {
+            openExternal(event, row.mapsUrl);
+          });
+          copy.appendChild(maps);
+        }
+        body.append(photoLink, copy);
+        card.append(body, savedHeart(row), savedErrorLine());
+        return card;
+      }
+
+      function createSavedServiceCard(row) {
+        var card = document.createElement("article");
+        card.className = "saved-service";
+        card.dataset.savedId = String(row.id);
+        card.dataset.savedKind = row.kind;
+
+        var link = document.createElement("a");
+        link.className = "saved-main";
+        link.href = partnerHash(catalogPartner(row.id));
+        link.addEventListener("click", function (event) {
+          openCatalogPartner(catalogPartner(row.id), "#saved", event);
+        });
+        var photo = document.createElement("span");
+        photo.className = "saved-photo";
+        photo.setAttribute("aria-hidden", "true");
+        savedPhoto(photo, row, function (mark) { serviceFallback(row, mark); });
+        var copy = document.createElement("span");
+        copy.className = "saved-copy";
+        var title = document.createElement("b");
+        title.textContent = row.name;
+        var category = document.createElement("small");
+        category.textContent = row.subtitle;
+        var more = document.createElement("span");
+        more.className = "saved-more";
+        more.appendChild(document.createTextNode(row.detailsLabel));
+        more.appendChild(strokeIcon(SAVED_ICONS.chevron, 14));
+        copy.append(title, category, more);
+        link.append(photo, copy);
+        card.append(link, savedHeart(row), savedErrorLine());
+        return card;
+      }
+
+      function createSavedSection(section, group) {
+        var block = document.createElement("section");
+        block.className = "saved-section";
+        var head = document.createElement("div");
+        head.className = "saved-section-head";
+        var title = document.createElement("h2");
+        title.textContent = section.title;
+        var count = document.createElement("span");
+        count.className = "saved-section-count";
+        count.textContent = String(section.count);
+        var icon = document.createElement("span");
+        icon.className = "saved-section-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.appendChild(strokeIcon(group === "service" ? SAVED_ICONS.briefcase : SAVED_ICONS.pin, 18));
+        head.append(title, count, icon);
+        var cards = document.createElement("div");
+        cards.className = "saved-cards";
+        section.rows.forEach(function (row) {
+          cards.appendChild(group === "service" ? createSavedServiceCard(row) : createSavedPlaceCard(row));
+        });
+        block.append(head, cards);
+        return block;
+      }
+
+      function createAssistantCard(assistant) {
+        var link = document.createElement("a");
+        link.className = "saved-assist";
+        link.href = "#chat";
+        link.addEventListener("click", function () {
+          field.value = assistant.draft;
+          syncComposer();
+        });
+        var icon = document.createElement("span");
+        icon.className = "saved-assist-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.appendChild(strokeIcon(SAVED_ICONS.sparkles, 24));
+        var copy = document.createElement("span");
+        var title = document.createElement("b");
+        title.textContent = assistant.title;
+        var subtitle = document.createElement("small");
+        subtitle.textContent = assistant.subtitle;
+        copy.append(title, subtitle);
+        var chevron = document.createElement("span");
+        chevron.className = "saved-assist-chevron";
+        chevron.setAttribute("aria-hidden", "true");
+        chevron.appendChild(strokeIcon(SAVED_ICONS.chevron, 18));
+        link.append(icon, copy, chevron);
+        return link;
+      }
+
+      function paintSavedError() {
+        if (!savedRowError) return;
+        var card = savedList.querySelector(
+          '[data-saved-id="' + CSS.escape(savedRowError.id) + '"][data-saved-kind="' + CSS.escape(savedRowError.kind) + '"]',
+        );
+        if (!card) return;
+        var error = card.querySelector(".saved-row-error");
+        error.hidden = false;
+        error.textContent = savedRowError.text;
+      }
+
+      function renderSaved() {
+        var screen = savedScreen({ status: favouritesState, items: favouriteItems });
+        savedScreenEl.setAttribute("aria-busy", screen.mode === "loading" ? "true" : "false");
+        savedCount.hidden = !screen.showCount;
+        if (screen.showCount) savedCount.textContent = screen.countLabel;
+        savedLoading.hidden = screen.mode !== "loading";
+        savedError.hidden = screen.mode !== "error";
+        savedEmpty.hidden = screen.mode !== "empty";
+        savedList.hidden = screen.mode !== "ready";
+        if (screen.mode === "error") {
+          savedErrorText.textContent = screen.message;
+          document.querySelector("[data-saved-retry]").textContent = screen.retry;
+        }
+        savedList.replaceChildren();
+        if (screen.mode !== "ready") return;
+        if (screen.places.count) savedList.appendChild(createSavedSection(screen.places, "place"));
+        if (screen.services.count) savedList.appendChild(createSavedSection(screen.services, "service"));
+        savedList.appendChild(createAssistantCard(screen.assistant));
+        paintSavedError();
+      }
+
+      function removeFavourite(row) {
+        if (saveBusy) return;
+        var failure = heartView({ saved: true, failed: true }).error;
+        if (!initData) {
+          savedRowError = { id: String(row.id), kind: row.kind, text: failure };
+          renderSaved();
+          return;
+        }
+        var snapshot = favouriteItems.slice();
+        saveBusy = true;
+        savedRowError = null;
+        applyFavourites(withoutFavourite(favouriteItems, row));
+        setSaved({
+          kind: row.kind,
+          id: row.id,
+          saved: false,
+          initData: initData,
+          fetch: window.fetch.bind(window),
+        })
+          .then(function () {
+            return loadFavourites({ initData: initData, fetch: window.fetch.bind(window) });
+          })
+          .then(function (items) {
+            savedRowError = null;
+            applyFavourites(items);
+          })
+          .catch(function () {
+            savedRowError = { id: String(row.id), kind: row.kind, text: failure };
+            applyFavourites(snapshot, true);
+          })
+          .then(function () {
+            saveBusy = false;
+          });
+      }
+
+      function loadSaved() {
+        if (!initData) {
+          favouritesState = "ready";
+          applyFavourites([]);
+          return;
+        }
+        favouritesState = "loading";
+        renderSaved();
+        loadFavourites({ initData: initData, fetch: window.fetch.bind(window) })
+          .then(function (items) {
+            favouritesState = "ready";
+            applyFavourites(items);
+          })
+          .catch(function () {
+            favouritesState = "error";
+            renderSaved();
+          });
+      }
+
+      function applyFavourites(items, keepError) {
+        if (!keepError) savedRowError = null;
+        favouritesState = "ready";
+        favouriteItems = items || [];
+        favouritePlaces = favouriteItems.filter(function (item) { return item.kind !== "partner"; });
+        favouritePartners = favouriteItems.filter(function (item) { return item.kind === "partner"; });
         renderSaved();
         renderDirectories();
         if (currentPlace && !saveBusy && !saveFailed) {
@@ -1024,6 +1715,234 @@
           paintPartnerHeart();
         }
       }
+
+      var mapCanvas = document.querySelector("[data-map]");
+      var mapNote = document.querySelector("[data-map-note]");
+      var mapFilters = document.querySelector("[data-map-filters]");
+      var mapEmpty = document.querySelector("[data-map-empty]");
+      var mapLocate = document.querySelector("[data-map-locate]");
+      var mapLocateBanner = document.querySelector("[data-map-locate-banner]");
+      var mapCard = document.querySelector("[data-map-card]");
+      var mapCardPhoto = document.querySelector("[data-map-card-photo]");
+      var mapCardName = document.querySelector("[data-map-card-name]");
+      var mapCardCategory = document.querySelector("[data-map-card-category]");
+      var mapCardDescription = document.querySelector("[data-map-card-description]");
+      var mapCardOpen = document.querySelector("[data-map-card-open]");
+      var mapStarted = false;
+      var mapInstance = null;
+      var mapPins = [];
+      var mapFilter = "all";
+      var selectedPinId = null;
+      var locate = { dot: null, banner: null, button: "ready" };
+
+      function paintFilters() {
+        mapFilters.querySelectorAll(".map-filter").forEach(function (button) {
+          var on = button.dataset.filter === mapFilter;
+          button.classList.toggle("is-on", on);
+          button.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        var line = mapNote.hidden ? emptyLine(mapFilter, mapPins) : null;
+        mapEmpty.hidden = !line;
+        mapEmpty.textContent = line || "";
+      }
+
+      function applyMapFilter() {
+        var visible = pinsFor(mapPins, mapFilter);
+        selectedPinId = keptSelection(selectedPinId, visible);
+        if (selectedPinId) {
+          var pin = visible.find(function (item) { return item.id === selectedPinId; });
+          if (pin) paintMapCard(pin);
+        } else {
+          hideMapCard();
+        }
+        if (mapInstance && mapInstance.showPins) mapInstance.showPins(visible);
+        paintFilters();
+      }
+
+      MAP_FILTERS.forEach(function (filter) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "map-filter";
+        button.dataset.filter = filter.id;
+        button.textContent = filter.label;
+        button.addEventListener("click", function () {
+          mapFilter = filterAfter(mapFilter, filter.id);
+          applyMapFilter();
+        });
+        mapFilters.appendChild(button);
+      });
+      paintFilters();
+
+      mapCardPhoto.addEventListener("error", function () {
+        if (!mapCardPhoto.src.endsWith("empty_picture_placeholder.jpg")) {
+          mapCardPhoto.src = "./assets/empty_picture_placeholder.jpg";
+        }
+      });
+
+      function showMapNote(text) {
+        mapNote.hidden = false;
+        mapNote.textContent = text;
+        mapEmpty.hidden = true;
+      }
+
+      function cardPhoto(url) {
+        if (!url || url.endsWith("media/places/placeholder.jpg")) {
+          return "./assets/empty_picture_placeholder.jpg";
+        }
+        return url;
+      }
+
+      function paintMapCard(pin) {
+        var card = pinCard(pin);
+        var wasHidden = mapCard.hidden;
+        mapCardPhoto.src = cardPhoto(card.photoUrl);
+        mapCardName.textContent = card.name;
+        mapCardCategory.textContent = card.category;
+        mapCardDescription.hidden = !card.description;
+        mapCardDescription.textContent = card.description || "";
+        mapCardOpen.textContent = card.actionLabel;
+        mapCard.hidden = false;
+        if (wasHidden) {
+          mapCard.classList.remove("is-in");
+          void mapCard.offsetWidth;
+          mapCard.classList.add("is-in");
+        }
+        if (mapInstance && mapInstance.markPin) mapInstance.markPin(selectedPinId);
+        placeLocateBanner();
+      }
+
+      function hideMapCard() {
+        mapCard.hidden = true;
+        mapCard.classList.remove("is-in");
+        if (mapInstance && mapInstance.markPin) mapInstance.markPin(null);
+        placeLocateBanner();
+      }
+
+      function placeLocateBanner() {
+        if (mapCard.hidden) {
+          mapLocateBanner.style.bottom = "";
+          return;
+        }
+        mapLocateBanner.style.bottom = (mapCard.offsetHeight + 12) + "px";
+      }
+
+      function paintLocate() {
+        mapLocate.hidden = !mapInstance || locate.button === "hidden";
+        mapLocate.disabled = locate.button === "busy";
+        mapLocate.setAttribute("aria-busy", locate.button === "busy" ? "true" : "false");
+        mapLocateBanner.hidden = !locate.banner;
+        mapLocateBanner.textContent = locate.banner || "";
+        placeLocateBanner();
+        if (mapInstance && mapInstance.showUser) mapInstance.showUser(locate.dot);
+      }
+
+      function applyReading(reading) {
+        if (reading.type === "fix") {
+          locate = locateAfter(locate, {
+            type: "fix",
+            latitude: reading.latitude,
+            longitude: reading.longitude,
+            inside: mapInstance.seesUser(reading),
+          });
+        } else {
+          locate = locateAfter(locate, { type: reading.type });
+        }
+        paintLocate();
+      }
+
+      mapLocate.addEventListener("click", function () {
+        var next = locateAfter(locate, { type: "tap" });
+        if (next === locate) return;
+        locate = next;
+        paintLocate();
+        var telegram = window.Telegram && window.Telegram.WebApp;
+        readFix({
+          locationManager: telegram && telegram.LocationManager,
+          geolocation: window.navigator.geolocation,
+        }).then(applyReading, function () {
+          applyReading({ type: "miss" });
+        });
+      });
+
+      function openPin(pin) {
+        selectedPinId = selectionAfter(selectedPinId, { type: "pin", id: pin.id });
+        paintMapCard(pin);
+      }
+
+      function clearMapCard() {
+        selectedPinId = selectionAfter(selectedPinId, { type: "map" });
+        hideMapCard();
+      }
+
+      mapCardOpen.addEventListener("click", function () {
+        var pin = mapPins.find(function (item) { return item.id === selectedPinId; });
+        if (!pin) return;
+        var url = externalUrl(pinCard(pin).mapsUrl, window.location.origin);
+        var tg = window.Telegram && window.Telegram.WebApp;
+        if (tg && typeof tg.openLink === "function") {
+          tg.openLink(url);
+          return;
+        }
+        window.open(url, "_blank", "noopener");
+      });
+
+      function openMap() {
+        if (location.hash !== "#map") return;
+        if (mapInstance && window.google && window.google.maps && window.google.maps.event) {
+          requestAnimationFrame(function () {
+            window.google.maps.event.trigger(mapInstance, "resize");
+          });
+          return;
+        }
+        if (mapStarted) return;
+        mapStarted = true;
+        fetch("/api/map")
+          .then(function (response) {
+            if (!response.ok) throw new Error("map");
+            return response.json();
+          })
+          .then(function (body) {
+            if (!body.key) {
+              showMapNote("Карта недоступна");
+              return;
+            }
+            mapNote.hidden = true;
+            mapPins = body.pins || [];
+            return new Promise(function (resolve, reject) {
+              requestAnimationFrame(function () {
+                mountMap({
+                  element: mapCanvas,
+                  key: body.key,
+                  pins: pinsFor(mapPins, mapFilter),
+                  onPin: openPin,
+                  onMap: clearMapCard,
+                }).then(function (map) {
+                  mapInstance = map;
+                  map.showPins(pinsFor(mapPins, mapFilter));
+                  paintFilters();
+                  map.addListener("idle", function () {
+                    if (!locate.dot || !map.seesUser(locate.dot)) return;
+                    var next = locateAfter(locate, { type: "visible" });
+                    if (next === locate) return;
+                    locate = next;
+                    paintLocate();
+                  });
+                  paintLocate();
+                  resolve(map);
+                }, reject);
+              });
+            });
+          })
+          .catch(function () {
+            mapStarted = false;
+            showMapNote("Не удалось открыть карту");
+          });
+      }
+
+      window.addEventListener("hashchange", openMap);
+      window.addEventListener("hashchange", renderTopic);
+      openMap();
+      renderTopic();
 
       Promise.all([
         fetch("/api/catalog/places").then(function (response) {
@@ -1038,23 +1957,22 @@
         .then(function (loaded) {
           catalogPlaces = loaded[0];
           catalogPartners = loaded[1];
+          catalogState = "ready";
           renderHome();
         })
         .catch(function () {
+          catalogState = "failed";
           recsEmpty.hidden = false;
           recsEmpty.textContent = "Не удалось загрузить места";
+          renderTopic();
         });
 
       if (initData) {
         var fetchJson = window.fetch.bind(window);
         openSession({ initData: initData, fetch: fetchJson }).catch(function () {});
-        loadFavourites({ initData: initData, fetch: fetchJson })
-          .then(applyFavourites)
-          .catch(function () {
-            savedEmpty.hidden = false;
-            savedEmpty.textContent = "Не удалось загрузить места";
-          });
       }
+      document.querySelector("[data-saved-retry]").addEventListener("click", loadSaved);
+      loadSaved();
 
       heart.addEventListener("click", function () {
         if (!currentPlace || saveBusy) return;
@@ -1185,6 +2103,62 @@
 
       field.addEventListener("input", syncComposer);
 
+      var homeAskForm = document.querySelector(".home-ask");
+      var homeAskField = homeAskForm.querySelector("input");
+      var openerFlight = null;
+      var openerGeneration = 0;
+
+      function openTopicChat(kind) {
+        var text = OPENER_TEXT[kind];
+        if (!text || openerFlight === kind) return;
+        openerFlight = kind;
+        var generation = ++openerGeneration;
+        sent = true;
+        if (!initData) {
+          showThread([{ role: "assistant", content: text }]);
+          openerFlight = null;
+          return;
+        }
+        postOpener({ kind: kind, initData: initData, fetch: window.fetch.bind(window) })
+          .then(function (messages) {
+            if (generation !== openerGeneration) return;
+            showThread(messages);
+          })
+          .catch(function () {
+            if (generation !== openerGeneration) return;
+            thread.appendChild(createBubble(failureView()));
+            thread.scrollTop = thread.scrollHeight;
+          })
+          .then(function () {
+            if (generation === openerGeneration) openerFlight = null;
+          });
+      }
+
+      document.querySelectorAll("[data-opener]").forEach(function (link) {
+        link.addEventListener("click", function () {
+          openTopicChat(link.getAttribute("data-opener"));
+        });
+      });
+
+      document.querySelector("[data-place-ask]").addEventListener("click", function (event) {
+        var draft = event.currentTarget.getAttribute("data-draft") || "";
+        if (!draft) return;
+        field.value = draft;
+        syncComposer();
+      });
+
+      homeAskForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var text = homeAskField.value;
+        var result = homeAsk({ signedIn: Boolean(initData), busy: busy, text: text });
+        homeAskField.value = result.draft;
+        if (result.openChat) location.hash = "chat";
+        if (!result.send) return;
+        field.value = text.trim();
+        syncComposer();
+        composer.requestSubmit();
+      });
+
       composer.addEventListener("submit", function (event) {
         event.preventDefault();
         var text = field.value.trim();
@@ -1198,8 +2172,12 @@
         thread.appendChild(waiting);
         thread.scrollTop = thread.scrollHeight;
         postMessage({ text: text, initData: initData, fetch: window.fetch.bind(window) })
-          .then(function (reply) {
-            waiting.replaceWith(createBubble(threadView([{ role: "assistant", content: reply }]).bubbles[0]));
+          .then(function (replies) {
+            var bubbles = replyBubbles(replies);
+            waiting.replaceWith(createBubble(bubbles[0]));
+            bubbles.slice(1).forEach(function (bubble) {
+              thread.appendChild(createBubble(bubble));
+            });
           })
           .catch(function () {
             waiting.replaceWith(createBubble(failureView()));

@@ -36,6 +36,12 @@ export function canSend({ signedIn, busy, text }) {
   return Boolean(signedIn) && !busy && text.trim().length > 0;
 }
 
+export function homeAsk({ signedIn, busy, text }) {
+  const draft = text.trim();
+  const send = canSend({ signedIn, busy, text: draft });
+  return { openChat: true, send, draft: send ? "" : draft };
+}
+
 function tmaHeaders(initData) {
   return { Authorization: `tma ${initData}` };
 }
@@ -43,6 +49,17 @@ function tmaHeaders(initData) {
 export async function loadThread({ initData, fetch }) {
   const response = await fetch("/api/tma/messages", { headers: tmaHeaders(initData) });
   if (!response.ok) throw new Error("thread");
+  const body = await response.json();
+  return body.messages;
+}
+
+export async function postOpener({ kind, initData, fetch }) {
+  const response = await fetch("/api/tma/openers", {
+    method: "POST",
+    headers: { ...tmaHeaders(initData), "Content-Type": "application/json" },
+    body: JSON.stringify({ kind }),
+  });
+  if (!response.ok) throw new Error("opener");
   const body = await response.json();
   return body.messages;
 }
@@ -55,7 +72,13 @@ export async function postMessage({ text, initData, fetch }) {
   });
   if (!response.ok) throw new Error("send");
   const body = await response.json();
-  return body.reply;
+  return body.replies;
+}
+
+export function replyBubbles(replies) {
+  return threadView(
+    replies.map((content) => ({ role: "assistant", content })),
+  ).bubbles;
 }
 
 export function threadView(messages) {
