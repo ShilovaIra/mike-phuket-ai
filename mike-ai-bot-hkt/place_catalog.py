@@ -25,6 +25,7 @@ class Place:
     is_active: bool
     maps_url: str | None = None
     mike_recommends: bool = False
+    advertiser_id: UUID | None = None
 
 
 @dataclass(frozen=True)

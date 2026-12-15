@@ -14,6 +14,21 @@ async def open_session(store: Any, *, init_data: str, bot_token: str) -> None:
     await store.ensure_identity(TMA_CHANNEL, external_id, source="tma")
 
 
+async def save_advertiser(
+    store: Any,
+    *,
+    init_data: str,
+    bot_token: str,
+    advertiser_id: UUID,
+    saved: bool,
+) -> bool:
+    external_id = telegram_user_id(init_data, bot_token)
+    await store.set_advertiser_favourite(
+        TMA_CHANNEL, external_id, advertiser_id, saved=saved
+    )
+    return saved
+
+
 async def save_partner(
     store: Any,
     *,

@@ -48,6 +48,8 @@ TRUNCATE TABLE
     partner_access,
     partner_users,
     knowledge_base,
+    advertiser_favourites,
+    advertisers,
     partners,
     admin_users
 RESTART IDENTITY CASCADE

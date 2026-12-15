@@ -226,6 +226,25 @@ CREATE TABLE IF NOT EXISTS partners (
 
 ALTER TABLE partners ADD COLUMN IF NOT EXISTS logo_path TEXT;
 
+CREATE TABLE IF NOT EXISTS advertisers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    blurb TEXT,
+    logo_path TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    sort_order INT NOT NULL DEFAULT 0,
+    whatsapp TEXT,
+    telegram TEXT,
+    site TEXT,
+    phone TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE advertisers ADD COLUMN IF NOT EXISTS whatsapp TEXT;
+ALTER TABLE advertisers ADD COLUMN IF NOT EXISTS telegram TEXT;
+ALTER TABLE advertisers ADD COLUMN IF NOT EXISTS site TEXT;
+ALTER TABLE advertisers ADD COLUMN IF NOT EXISTS phone TEXT;
+
 -- Replace the slug column with a foreign key to partner_types.id.
 DO $$
 BEGIN
@@ -442,6 +461,7 @@ CREATE TABLE IF NOT EXISTS places (
     name TEXT NOT NULL,
     category_id UUID NOT NULL REFERENCES place_categories (id) ON DELETE RESTRICT,
     partner_id UUID REFERENCES partners (id) ON DELETE RESTRICT,
+    advertiser_id UUID REFERENCES advertisers (id) ON DELETE SET NULL,
     google_place_id TEXT UNIQUE,
     latitude DOUBLE PRECISION NOT NULL,
     longitude DOUBLE PRECISION NOT NULL,
@@ -452,6 +472,7 @@ CREATE TABLE IF NOT EXISTS places (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE places ADD COLUMN IF NOT EXISTS advertiser_id UUID REFERENCES advertisers (id) ON DELETE SET NULL;
 ALTER TABLE places ADD COLUMN IF NOT EXISTS maps_url TEXT;
 ALTER TABLE places ADD COLUMN IF NOT EXISTS mike_recommends BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE places ALTER COLUMN google_place_id DROP NOT NULL;
@@ -483,6 +504,13 @@ CREATE TABLE IF NOT EXISTS partner_favourites (
 
 CREATE INDEX IF NOT EXISTS partner_favourites_user_created
     ON partner_favourites (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS advertiser_favourites (
+    user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    advertiser_id UUID NOT NULL REFERENCES advertisers (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, advertiser_id)
+);
 
 CREATE TABLE IF NOT EXISTS knowledge_base (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

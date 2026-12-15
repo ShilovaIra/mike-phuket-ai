@@ -10,6 +10,7 @@ import asyncpg
 
 from db.migrate import apply_schema_pool
 from knowledge_base import KnowledgeBaseEntry
+from advertisers import Advertiser
 from partners import Partner, PartnerType
 from place_catalog import Place, PlaceAsset, PlaceCategory
 
@@ -159,6 +160,26 @@ LEFT JOIN partners AS place_partner
 """
 
 
+def _advertiser_from_row(row: asyncpg.Record) -> Advertiser:
+    return Advertiser(
+        id=row["id"],
+        name=row["name"],
+        blurb=row["blurb"],
+        sort_order=row["sort_order"],
+        logo_path=row["logo_path"],
+        is_active=row["is_active"],
+        whatsapp=row["whatsapp"] or "",
+        telegram=row["telegram"] or "",
+        site=row["site"] or "",
+        phone=row["phone"] or "",
+    )
+
+
+_ADVERTISER_COLUMNS = """
+    id, name, blurb, logo_path, is_active, sort_order, whatsapp, telegram, site, phone
+"""
+
+
 def _partner_from_row(row: asyncpg.Record, *, is_active: bool | None = None) -> Partner:
     return Partner(
         id=row["id"],
@@ -185,11 +206,12 @@ def _place_from_row(row: asyncpg.Record) -> Place:
         is_active=row["is_active"],
         maps_url=row["maps_url"],
         mike_recommends=row["mike_recommends"],
+        advertiser_id=row["advertiser_id"],
     )
 
 
 _PLACE_COLUMNS = """
-    id, name, category_id, partner_id, google_place_id,
+    id, name, category_id, partner_id, advertiser_id, google_place_id,
     latitude, longitude, blurb, is_active, maps_url, mike_recommends
 """
 
@@ -1045,6 +1067,7 @@ class SessionStore:
         latitude: float,
         longitude: float,
         partner_id: UUID | None = None,
+        advertiser_id: UUID | None = None,
         blurb: str | None = None,
         is_active: bool = True,
         maps_url: str | None = None,
@@ -1054,15 +1077,16 @@ class SessionStore:
             row = await conn.fetchrow(
                 f"""
                 INSERT INTO places (
-                    name, category_id, partner_id, google_place_id,
+                    name, category_id, partner_id, advertiser_id, google_place_id,
                     latitude, longitude, blurb, is_active, maps_url, mike_recommends
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                 RETURNING {_PLACE_COLUMNS}
                 """,
                 name,
                 category_id,
                 partner_id,
+                advertiser_id,
                 google_place_id,
                 latitude,
                 longitude,
@@ -1126,13 +1150,15 @@ class SessionStore:
             rows = await conn.fetch(
                 """
                 SELECT place.id, place.name, place.category_id, place.partner_id,
-                       place.google_place_id, place.latitude, place.longitude,
-                       place.blurb, place.is_active, place.maps_url,
+                       place.advertiser_id, place.google_place_id, place.latitude,
+                       place.longitude, place.blurb, place.is_active, place.maps_url,
                        place.mike_recommends
                 FROM places AS place
                 LEFT JOIN partners AS partner ON partner.id = place.partner_id
+                LEFT JOIN advertisers AS advertiser ON advertiser.id = place.advertiser_id
                 WHERE place.is_active
                   AND (place.partner_id IS NULL OR partner.is_active)
+                  AND (place.advertiser_id IS NULL OR advertiser.is_active)
                 ORDER BY place.mike_recommends DESC, place.name ASC
                 """
             )
@@ -1206,6 +1232,37 @@ class SessionStore:
                     partner_id,
                 )
 
+    async def set_advertiser_favourite(
+        self,
+        channel: str,
+        external_id: str,
+        advertiser_id: UUID,
+        *,
+        saved: bool,
+    ) -> None:
+        async with self._pool.acquire() as conn:
+            async with conn.transaction():
+                user_id, _ = await self._ensure_user(conn, channel, external_id, "tma")
+                if saved:
+                    await conn.execute(
+                        """
+                        INSERT INTO advertiser_favourites (user_id, advertiser_id)
+                        VALUES ($1, $2)
+                        ON CONFLICT (user_id, advertiser_id) DO NOTHING
+                        """,
+                        user_id,
+                        advertiser_id,
+                    )
+                    return
+                await conn.execute(
+                    """
+                    DELETE FROM advertiser_favourites
+                    WHERE user_id = $1 AND advertiser_id = $2
+                    """,
+                    user_id,
+                    advertiser_id,
+                )
+
     async def list_favourite_refs(
         self, channel: str, external_id: str
     ) -> list[tuple[str, UUID]]:
@@ -1219,10 +1276,12 @@ class SessionStore:
                     JOIN identities AS i ON i.user_id = fav.user_id
                     JOIN places AS place ON place.id = fav.place_id
                     LEFT JOIN partners AS partner ON partner.id = place.partner_id
+                    LEFT JOIN advertisers AS advertiser ON advertiser.id = place.advertiser_id
                     WHERE i.channel = $1
                       AND i.external_id = $2
                       AND place.is_active
                       AND (place.partner_id IS NULL OR partner.is_active)
+                      AND (place.advertiser_id IS NULL OR advertiser.is_active)
                     UNION ALL
                     SELECT 'partner' AS kind, fav.partner_id AS id, fav.created_at
                     FROM partner_favourites AS fav
@@ -1231,6 +1290,14 @@ class SessionStore:
                     WHERE i.channel = $1
                       AND i.external_id = $2
                       AND partner.is_active
+                    UNION ALL
+                    SELECT 'advertiser' AS kind, fav.advertiser_id AS id, fav.created_at
+                    FROM advertiser_favourites AS fav
+                    JOIN identities AS i ON i.user_id = fav.user_id
+                    JOIN advertisers AS advertiser ON advertiser.id = fav.advertiser_id
+                    WHERE i.channel = $1
+                      AND i.external_id = $2
+                      AND advertiser.is_active
                 ) AS saved
                 ORDER BY created_at DESC, id
                 """,
@@ -1244,17 +1311,19 @@ class SessionStore:
             rows = await conn.fetch(
                 """
                 SELECT place.id, place.name, place.category_id, place.partner_id,
-                       place.google_place_id, place.latitude, place.longitude,
-                       place.blurb, place.is_active, place.maps_url,
+                       place.advertiser_id, place.google_place_id, place.latitude,
+                       place.longitude, place.blurb, place.is_active, place.maps_url,
                        place.mike_recommends
                 FROM place_favourites AS fav
                 JOIN identities AS i ON i.user_id = fav.user_id
                 JOIN places AS place ON place.id = fav.place_id
                 LEFT JOIN partners AS partner ON partner.id = place.partner_id
+                LEFT JOIN advertisers AS advertiser ON advertiser.id = place.advertiser_id
                 WHERE i.channel = $1
                   AND i.external_id = $2
                   AND place.is_active
                   AND (place.partner_id IS NULL OR partner.is_active)
+                  AND (place.advertiser_id IS NULL OR advertiser.is_active)
                 ORDER BY fav.created_at DESC, place.id
                 """,
                 channel,
@@ -1408,6 +1477,87 @@ class SessionStore:
                     partner_type.choice_phrase,
                 )
                 return partner_type
+
+    async def create_advertiser(
+        self,
+        *,
+        name: str,
+        blurb: str = "",
+        is_active: bool = True,
+        whatsapp: str = "",
+        telegram: str = "",
+        site: str = "",
+        phone: str = "",
+    ) -> Advertiser:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                f"""
+                INSERT INTO advertisers (
+                    name, blurb, is_active, whatsapp, telegram, site, phone
+                )
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                RETURNING {_ADVERTISER_COLUMNS}
+                """,
+                name,
+                blurb or None,
+                is_active,
+                whatsapp,
+                telegram,
+                site,
+                phone,
+            )
+        return _advertiser_from_row(row)
+
+    async def update_advertiser(
+        self, advertiser_id: UUID, *, name: str, is_active: bool
+    ) -> Advertiser:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                f"""
+                UPDATE advertisers
+                SET name = $2, is_active = $3
+                WHERE id = $1
+                RETURNING {_ADVERTISER_COLUMNS}
+                """,
+                advertiser_id,
+                name,
+                is_active,
+            )
+        if row is None:
+            raise KeyError(advertiser_id)
+        return _advertiser_from_row(row)
+
+    async def delete_advertiser(self, advertiser_id: UUID) -> None:
+        async with self._pool.acquire() as conn:
+            result = await conn.execute(
+                "DELETE FROM advertisers WHERE id = $1",
+                advertiser_id,
+            )
+        if result == "DELETE 0":
+            raise KeyError(advertiser_id)
+
+    async def list_visible_advertisers(self) -> list[Advertiser]:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                f"""
+                SELECT {_ADVERTISER_COLUMNS}
+                FROM advertisers
+                WHERE is_active
+                ORDER BY sort_order ASC, name ASC
+                """
+            )
+        return [_advertiser_from_row(row) for row in rows]
+
+    async def list_advertisers(self) -> list[Advertiser]:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                f"""
+                SELECT {_ADVERTISER_COLUMNS}
+                FROM advertisers
+                ORDER BY sort_order ASC, name ASC
+                """
+            )
+        return [_advertiser_from_row(row) for row in rows]
 
     async def list_partners(self) -> list[Partner]:
         async with self._pool.acquire() as conn:
