@@ -1866,8 +1866,69 @@ textarea.glass-field {
 
 .crm-filters .cast-label,
 .crm-create .cast-label {
-  min-width: 180px;
+  min-width: 0;
   flex: 1;
+}
+
+.crm-create {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  padding: 16px;
+}
+
+.crm-create > .ice-button,
+.crm-price > .ice-button,
+.crm-stack > .ice-button {
+  height: 44px;
+  margin: 0;
+  align-self: end;
+}
+
+.crm-packages,
+.crm-users {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-packages {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.crm-package {
+  padding: 16px;
+}
+
+.crm-package h2,
+.crm-package p {
+  margin: 0;
+}
+
+.crm-package p {
+  margin: 6px 0 12px;
+  color: var(--muted);
+}
+
+.crm-price {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.crm-price .cast-label,
+.crm-price .glass-field {
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .crm-packages,
+  .crm-create {
+    grid-template-columns: 1fr;
+  }
 }
 
 .crm-deal {

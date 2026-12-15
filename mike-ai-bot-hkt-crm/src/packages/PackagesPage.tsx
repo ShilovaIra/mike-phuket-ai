@@ -39,13 +39,13 @@ export function PackagesPage() {
     <main>
       <h1>Тарифы</h1>
       {error ? <p className="form-error" role="alert">{error}</p> : null}
-      <ul className="crm-stack">
+      <ul className="crm-packages">
         {packages.map((item) => (
-          <li key={item.id} className="glass-pane">
+          <li key={item.id} className="glass-pane crm-package">
             <h2>{item.name}</h2>
             <p>{item.regular_price == null ? 'Цена не задана' : `${item.regular_price} THB`}</p>
             {role === 'admin' ? (
-              <form onSubmit={(event) => void onSubmit(event, item.id)} className="roster-form-actions">
+              <form onSubmit={(event) => void onSubmit(event, item.id)} className="crm-price">
                 <label className="cast-label">
                   Цена, THB
                   <input className="glass-field" name="regular_price" type="number" min="0" required defaultValue={item.regular_price ?? ''} />

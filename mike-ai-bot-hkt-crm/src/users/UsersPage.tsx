@@ -52,7 +52,7 @@ export function UsersPage() {
         </label>
         <button type="submit" className="ice-button">Добавить</button>
       </form>
-      <ul className="crm-stack">
+      <ul className="crm-users">
         {users.map((user) => (
           <li key={user.id}>{user.email} · {user.role === 'admin' ? 'Админ' : 'Менеджер'}</li>
         ))}
