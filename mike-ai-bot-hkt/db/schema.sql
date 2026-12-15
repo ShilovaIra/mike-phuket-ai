@@ -543,6 +543,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS knowledge_base_partner_id_key
 CREATE UNIQUE INDEX IF NOT EXISTS knowledge_base_place_id_key
     ON knowledge_base (place_id);
 
+ALTER TABLE knowledge_base ADD COLUMN IF NOT EXISTS advertiser_id UUID REFERENCES advertisers (id) ON DELETE CASCADE;
+ALTER TABLE knowledge_base DROP CONSTRAINT IF EXISTS knowledge_base_one_target;
+ALTER TABLE knowledge_base ADD CONSTRAINT knowledge_base_one_target CHECK (
+    (partner_id IS NOT NULL)::int
+    + (place_id IS NOT NULL)::int
+    + (advertiser_id IS NOT NULL)::int = 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS knowledge_base_advertiser_id_key
+    ON knowledge_base (advertiser_id);
+
 CREATE TABLE IF NOT EXISTS broadcasts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     text TEXT NOT NULL,

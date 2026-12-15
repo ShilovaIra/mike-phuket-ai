@@ -4,11 +4,13 @@ export type KnowledgeBaseEntry = {
   id: string
   partner_id: string | null
   place_id: string | null
+  advertiser_id: string | null
   name: string
   kind: string
   blurb: string
   referral_url: string
   maps_url: string
+  contacts?: { kind: string; label: string; url: string }[]
   in_chat: boolean
 }
 
@@ -19,7 +21,9 @@ export const knowledgeBaseApi = {
     return response.json()
   },
 
-  async add(body: { partner_id: string } | { place_id: string }): Promise<KnowledgeBaseEntry> {
+  async add(
+    body: { partner_id: string } | { place_id: string } | { advertiser_id: string },
+  ): Promise<KnowledgeBaseEntry> {
     const response = await apiFetch('/api/knowledge-base', {
       method: 'POST',
       body: JSON.stringify(body),

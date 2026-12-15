@@ -467,6 +467,48 @@
           </article>
         </section>
 
+        <section class="screen screen-partner" id="advertiser" aria-label="Рекламодатель">
+          <article class="partner">
+            <div class="partner-scroll">
+              <header class="partner-hero">
+                <a class="partner-float" href="#home" data-advertiser-back aria-label="Назад">
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </a>
+                <button class="partner-float" type="button" data-advertiser-save aria-pressed="false" aria-label="В избранное">
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19.4 4.8 12.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.2 5.4L12 19.4Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+              </header>
+              <div class="partner-main">
+                <div class="partner-identity">
+                  <div class="partner-logo" data-advertiser-logo></div>
+                  <div class="partner-identity-copy">
+                    <h1 data-advertiser-name></h1>
+                    <p class="partner-role">Рекламодатель</p>
+                  </div>
+                </div>
+                <p class="place-save-error" data-advertiser-save-error hidden></p>
+                <section class="partner-about" data-advertiser-about hidden>
+                  <h2>О сервисе</h2>
+                  <p class="prose" data-advertiser-blurb></p>
+                </section>
+                <div class="partner-offer" data-advertiser-contacts></div>
+                <a class="place-ask partner-ask" href="#chat" data-advertiser-ask data-draft="">
+                  <span class="place-ask-face">
+                    <img src="./assets/hero-mike.jpg" alt="" width="923" height="1024" />
+                  </span>
+                  <span class="place-ask-copy">
+                    <b>Спросите Майка</b>
+                    <small>Узнайте больше об этой услуге</small>
+                  </span>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </a>
+                <h2 class="offices-title" data-advertiser-offices-title hidden></h2>
+                <div class="stack" data-advertiser-offices></div>
+              </div>
+            </div>
+          </article>
+        </section>
+
         <section class="screen screen-route" id="route" aria-label="Маршрут">
           <header class="route-head">
             <button class="icon-btn icon-ghost stub" type="button" aria-label="Назад">
@@ -770,12 +812,12 @@
       }
     </script>
     <script type="module">
-      import { directoryView, homeView, partnerOfferView, partnerPage, partnerProfile, placeView } from "./catalog.mjs?v=68";
+      import { advertiserPage, advertiserProfile, directoryView, homeView, partnerOfferView, partnerPage, partnerProfile, placeView } from "./catalog.mjs?v=69";
       import { OPENER_TEXT, topicByHash, topicView } from "./categories.mjs";
       import { ESIM_TOPIC_ID, esimDestination, loadOffer, offerPlan, offerResult, openTrackedUrl, partnerHash } from "./esim.mjs";
       import { emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, MAP_FILTERS, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
       import { canSend, failureView, homeAsk, loadThread, postMessage, postOpener, replyBubbles, threadView, waitingView } from "./chat.mjs";
-      import { heartView, loadFavourites, openSession, savedScreen, setSaved, withoutFavourite } from "./favourites.mjs?v=66";
+      import { heartView, loadFavourites, openSession, savedScreen, setSaved, withoutFavourite } from "./favourites.mjs?v=67";
       import { descriptionParts } from "./description.mjs";
       import { profileView } from "./profile.mjs";
 
@@ -827,6 +869,8 @@
       var favouriteItems = [];
       var favouritePlaces = [];
       var favouritePartners = [];
+      var favouriteAdvertisers = [];
+      var catalogAdvertisers = [];
       var currentPlace = null;
       var currentPartner = null;
       var currentSaved = false;
@@ -843,6 +887,12 @@
       var partnerBack = document.querySelector("[data-partner-back]");
       var partnerHeart = document.querySelector("[data-partner-save]");
       var partnerSaveError = document.querySelector("[data-partner-save-error]");
+      var advertiserBack = document.querySelector("[data-advertiser-back]");
+      var advertiserHeart = document.querySelector("[data-advertiser-save]");
+      var advertiserSaveError = document.querySelector("[data-advertiser-save-error]");
+      var currentAdvertiser = null;
+      var currentAdvertiserSaved = false;
+      var advertiserSaveFailed = false;
       var savedScreenEl = document.getElementById("saved");
       var savedCount = document.querySelector("[data-saved-count]");
       var savedLoading = document.querySelector("[data-saved-loading]");
@@ -1077,6 +1127,10 @@
         return catalogPartners.find(function (partner) { return partner.id === id; }) || null;
       }
 
+      function catalogAdvertiser(id) {
+        return catalogAdvertisers.find(function (advertiser) { return advertiser.id === id; }) || null;
+      }
+
       function openCatalogPartner(partner, back, event) {
         if (!partner) return;
         if (partner.type === ESIM_TOPIC_ID) {
@@ -1125,6 +1179,47 @@
           var meta = document.createElement("span");
           meta.className = "rec-meta";
           meta.textContent = partner.description;
+          link.appendChild(meta);
+        }
+        return link;
+      }
+
+      function createAdvertiserTile(advertiser) {
+        var link = document.createElement("a");
+        link.className = "partner-tile";
+        link.href = "#advertiser";
+        link.addEventListener("click", function () {
+          showAdvertiser(catalogAdvertiser(advertiser.id) || advertiser, "#home");
+        });
+        var mark = document.createElement("span");
+        mark.className = "partner-mark";
+        mark.setAttribute("aria-hidden", "true");
+        if (advertiser.logoUrl) {
+          var logo = document.createElement("img");
+          logo.alt = "";
+          logo.addEventListener("error", function () {
+            mark.textContent = partnerInitial(advertiser.name);
+            logo.remove();
+          });
+          logo.src = advertiser.logoUrl;
+          mark.appendChild(logo);
+        } else {
+          mark.textContent = partnerInitial(advertiser.name);
+        }
+        link.appendChild(mark);
+        var go = document.createElement("span");
+        go.className = "partner-go";
+        go.setAttribute("aria-hidden", "true");
+        go.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>';
+        link.appendChild(go);
+        var title = document.createElement("span");
+        title.className = "rec-title";
+        title.textContent = advertiser.name;
+        link.appendChild(title);
+        if (advertiser.description) {
+          var meta = document.createElement("span");
+          meta.className = "rec-meta";
+          meta.textContent = advertiser.description;
           link.appendChild(meta);
         }
         return link;
@@ -1214,6 +1309,71 @@
         label.textContent = view.label;
       }
 
+      function paintAdvertiserHeart() {
+        var heartState = heartView({ saved: currentAdvertiserSaved, failed: advertiserSaveFailed });
+        advertiserHeart.classList.toggle("is-saved", heartState.filled);
+        advertiserHeart.setAttribute("aria-pressed", heartState.filled ? "true" : "false");
+        advertiserHeart.setAttribute("aria-label", heartState.filled ? "Убрать из избранного" : "В избранное");
+        advertiserSaveError.hidden = !heartState.error;
+        advertiserSaveError.textContent = heartState.error;
+      }
+
+      function showAdvertiser(advertiser, back) {
+        if (!advertiser) return;
+        currentAdvertiser = advertiser;
+        advertiserBack.href = back || "#home";
+        currentAdvertiserSaved = favouriteAdvertisers.some(function (item) { return item.id === advertiser.id; });
+        advertiserSaveFailed = false;
+        paintAdvertiserHeart();
+        var profile = advertiserProfile(advertiser);
+        var page = advertiserPage(advertiser, catalogPlaces);
+        document.querySelector("[data-advertiser-name]").textContent = profile.name;
+        var about = document.querySelector("[data-advertiser-about]");
+        var blurb = document.querySelector("[data-advertiser-blurb]");
+        about.hidden = !profile.showBlurb;
+        if (profile.showBlurb) fillDescription(blurb, profile.blurb);
+        else blurb.replaceChildren();
+        document.querySelector("[data-advertiser-ask]").setAttribute("data-draft", profile.ask.draft);
+        var logo = document.querySelector("[data-advertiser-logo]");
+        logo.replaceChildren();
+        if (advertiser.logo_url) {
+          var image = document.createElement("img");
+          image.alt = "";
+          image.addEventListener("error", function () {
+            logo.textContent = partnerInitial(advertiser.name);
+            image.remove();
+          });
+          image.src = advertiser.logo_url;
+          logo.appendChild(image);
+        } else {
+          logo.textContent = partnerInitial(advertiser.name);
+        }
+        var contacts = document.querySelector("[data-advertiser-contacts]");
+        contacts.replaceChildren();
+        profile.contacts.forEach(function (contact) {
+          var link = document.createElement("a");
+          link.className = "cta partner-cta";
+          link.href = contact.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = contact.label;
+          link.addEventListener("click", function (event) {
+            openExternal(event, contact.url);
+          });
+          contacts.appendChild(link);
+        });
+        contacts.hidden = profile.contacts.length === 0;
+        var officesTitle = document.querySelector("[data-advertiser-offices-title]");
+        officesTitle.hidden = !page.officesTitle;
+        officesTitle.textContent = page.officesTitle || "";
+        var offices = document.querySelector("[data-advertiser-offices]");
+        offices.hidden = page.places.length === 0;
+        offices.replaceChildren();
+        page.places.forEach(function (card) {
+          offices.appendChild(createOfficeCard(card));
+        });
+      }
+
       function heartIcon() {
         var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("viewBox", "0 0 24 24");
@@ -1234,6 +1394,7 @@
         return {
           places: favouritePlaces.map(function (item) { return item.id; }),
           partners: favouritePartners.map(function (item) { return item.id; }),
+          advertisers: favouriteAdvertisers.map(function (item) { return item.id; }),
         };
       }
 
@@ -1282,10 +1443,18 @@
 
         var link = document.createElement("a");
         link.className = "directory-link";
-        link.href = row.kind === "partner" ? partnerHash(catalogPartner(row.id)) : "#place";
+        link.href = row.kind === "partner"
+          ? partnerHash(catalogPartner(row.id))
+          : row.kind === "advertiser"
+            ? "#advertiser"
+            : "#place";
         link.addEventListener("click", function (event) {
           if (row.kind === "partner") {
             openCatalogPartner(catalogPartner(row.id), back, event);
+            return;
+          }
+          if (row.kind === "advertiser") {
+            showAdvertiser(catalogAdvertiser(row.id), back);
             return;
           }
           var place = catalogPlaces.find(function (candidate) { return candidate.id === row.id; });
@@ -1298,7 +1467,7 @@
         if (row.imageUrl) {
           var image = document.createElement("img");
           image.alt = "";
-          if (row.kind === "partner") image.className = "is-logo";
+          if (row.kind === "partner" || row.kind === "advertiser") image.className = "is-logo";
           image.addEventListener("error", function () {
             mark.textContent = partnerInitial(row.name);
             image.remove();
@@ -1447,21 +1616,25 @@
 
       function renderDirectories() {
         if (!home) return;
-        var view = directoryView(catalogPartners, catalogPlaces, savedIds());
+        var view = directoryView(catalogPartners, catalogPlaces, savedIds(), catalogAdvertisers);
         fillDirectory(recommendationsDirectory, view.recommendations, "#recommendations");
         fillDirectory(placesDirectory, view.places, "#places");
         renderTopic();
       }
 
       function renderHome() {
-        home = homeView(catalogPartners, catalogPlaces);
-        var recommendationsEmpty = home.recommendations.partners.length === 0;
+        home = homeView(catalogPartners, catalogPlaces, catalogAdvertisers);
+        var recommendationsEmpty = home.recommendations.partners.length === 0
+          && home.recommendations.advertisers.length === 0;
         var placesEmpty = home.places.places.length === 0;
         recommendationsHead.hidden = recommendationsEmpty;
         placesHead.hidden = placesEmpty;
         recsEmpty.hidden = !(recommendationsEmpty && placesEmpty);
         recsEmpty.textContent = "Пока нет мест";
         fillRow(recommendationsRow, home.recommendations.partners, []);
+        home.recommendations.advertisers.forEach(function (advertiser) {
+          recommendationsRow.appendChild(createAdvertiserTile(advertiser));
+        });
         fillRow(placesRow, [], home.places.places);
         renderDirectories();
       }
@@ -1497,6 +1670,10 @@
       }
 
       function serviceFallback(row, mark) {
+        if (row.kind === "advertiser") {
+          mark.textContent = partnerInitial(row.name);
+          return;
+        }
         var source = catalogPartners.find(function (partner) { return partner.id === row.id; });
         var icon = source ? partnerIcon(source.type) : null;
         mark.appendChild(icon || strokeIcon(SAVED_ICONS.briefcase, 26));
@@ -1586,8 +1763,12 @@
 
         var link = document.createElement("a");
         link.className = "saved-main";
-        link.href = partnerHash(catalogPartner(row.id));
+        link.href = row.kind === "advertiser" ? "#advertiser" : partnerHash(catalogPartner(row.id));
         link.addEventListener("click", function (event) {
+          if (row.kind === "advertiser") {
+            showAdvertiser(catalogAdvertiser(row.id), "#saved");
+            return;
+          }
           openCatalogPartner(catalogPartner(row.id), "#saved", event);
         });
         var photo = document.createElement("span");
@@ -1750,8 +1931,11 @@
         if (!keepError) savedRowError = null;
         favouritesState = "ready";
         favouriteItems = items || [];
-        favouritePlaces = favouriteItems.filter(function (item) { return item.kind !== "partner"; });
+        favouritePlaces = favouriteItems.filter(function (item) {
+          return item.kind !== "partner" && item.kind !== "advertiser";
+        });
         favouritePartners = favouriteItems.filter(function (item) { return item.kind === "partner"; });
+        favouriteAdvertisers = favouriteItems.filter(function (item) { return item.kind === "advertiser"; });
         renderSaved();
         renderDirectories();
         if (currentPlace && !saveBusy && !saveFailed) {
@@ -1761,6 +1945,10 @@
         if (currentPartner && !saveBusy && !partnerSaveFailed) {
           currentPartnerSaved = favouritePartners.some(function (item) { return item.id === currentPartner.id; });
           paintPartnerHeart();
+        }
+        if (currentAdvertiser && !saveBusy && !advertiserSaveFailed) {
+          currentAdvertiserSaved = favouriteAdvertisers.some(function (item) { return item.id === currentAdvertiser.id; });
+          paintAdvertiserHeart();
         }
       }
 
@@ -2001,10 +2189,15 @@
           if (!response.ok) throw new Error("catalog");
           return response.json();
         }),
+        fetch("/api/catalog/advertisers").then(function (response) {
+          if (!response.ok) throw new Error("catalog");
+          return response.json();
+        }),
       ])
         .then(function (loaded) {
           catalogPlaces = loaded[0];
           catalogPartners = loaded[1];
+          catalogAdvertisers = loaded[2];
           catalogState = "ready";
           renderHome();
         })
@@ -2063,6 +2256,42 @@
         if (!url) return;
         var mode = openTrackedUrl(url, window.Telegram && window.Telegram.WebApp);
         if (mode === "window") window.open(url, "_blank", "noopener");
+      });
+
+      advertiserHeart.addEventListener("click", function () {
+        if (!currentAdvertiser || saveBusy) return;
+        if (!initData) {
+          advertiserSaveFailed = true;
+          paintAdvertiserHeart();
+          return;
+        }
+        var next = !currentAdvertiserSaved;
+        saveBusy = true;
+        setSaved({
+          kind: "advertiser",
+          id: currentAdvertiser.id,
+          saved: next,
+          initData: initData,
+          fetch: window.fetch.bind(window),
+        })
+          .then(function (saved) {
+            currentAdvertiserSaved = saved;
+            advertiserSaveFailed = false;
+            paintAdvertiserHeart();
+            return loadFavourites({ initData: initData, fetch: window.fetch.bind(window) }).catch(function () {
+              return null;
+            });
+          })
+          .then(function (items) {
+            if (items) applyFavourites(items);
+          })
+          .catch(function () {
+            advertiserSaveFailed = true;
+            paintAdvertiserHeart();
+          })
+          .then(function () {
+            saveBusy = false;
+          });
       });
 
       partnerHeart.addEventListener("click", function () {

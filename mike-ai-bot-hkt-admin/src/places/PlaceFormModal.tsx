@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { advertisersApi, type Advertiser } from '../advertisers/advertisersApi'
 import { partnersApi, type Partner } from '../partners/partnersApi'
 import { placeCategoriesApi, type PlaceCategory } from '../place-categories/placeCategoriesApi'
 import placeholder from '../assets/placeholders/empty_picture_placeholder.jpg'
@@ -10,6 +11,7 @@ const emptyForm: PlaceInput = {
   blurb: '',
   maps_url: '',
   partner_id: null,
+  advertiser_id: null,
   is_active: true,
   mike_recommends: false,
 }
@@ -28,6 +30,7 @@ function inputFromPlace(place: Place): PlaceInput {
     blurb: place.blurb,
     maps_url: place.maps_url,
     partner_id: place.partner_id,
+    advertiser_id: place.advertiser_id ?? null,
     is_active: place.is_active,
     mike_recommends: place.mike_recommends,
   }
@@ -54,6 +57,7 @@ export function PlaceFormModal({ place, onClose, onSaved, onChanged = () => {} }
   const [form, setForm] = useState<PlaceInput>(place ? inputFromPlace(place) : emptyForm)
   const [categories, setCategories] = useState<PlaceCategory[]>([])
   const [partners, setPartners] = useState<Partner[]>([])
+  const [advertisers, setAdvertisers] = useState<Advertiser[]>([])
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [photo, setPhoto] = useState<PhotoState>({
@@ -66,11 +70,12 @@ export function PlaceFormModal({ place, onClose, onSaved, onChanged = () => {} }
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([placeCategoriesApi.list(), partnersApi.list()])
-      .then(([loadedCategories, loadedPartners]) => {
+    Promise.all([placeCategoriesApi.list(), partnersApi.list(), advertisersApi.list()])
+      .then(([loadedCategories, loadedPartners, loadedAdvertisers]) => {
         if (cancelled) return
         setCategories(loadedCategories)
         setPartners(loadedPartners)
+        setAdvertisers(loadedAdvertisers)
         setForm((prev) => ({
           ...prev,
           category: prev.category || loadedCategories[0]?.slug || '',
@@ -194,18 +199,45 @@ export function PlaceFormModal({ place, onClose, onSaved, onChanged = () => {} }
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              Партнёр
+              Владелец
               <select
-                value={form.partner_id ?? ''}
-                onChange={(event) => setField('partner_id', event.target.value || null)}
+                value={
+                  form.advertiser_id
+                    ? `advertiser:${form.advertiser_id}`
+                    : form.partner_id
+                      ? `partner:${form.partner_id}`
+                      : ''
+                }
+                onChange={(event) => {
+                  const value = event.target.value
+                  if (!value) {
+                    setForm((prev) => ({ ...prev, partner_id: null, advertiser_id: null }))
+                    return
+                  }
+                  const [kind, id] = value.split(':')
+                  setForm((prev) => ({
+                    ...prev,
+                    partner_id: kind === 'partner' ? id : null,
+                    advertiser_id: kind === 'advertiser' ? id : null,
+                  }))
+                }}
                 className="rounded border border-slate-300 bg-white px-3 py-2"
               >
-                <option value="">Без партнёра</option>
-                {partners.map((partner) => (
-                  <option key={partner.id} value={partner.id}>
-                    {partner.name}
-                  </option>
-                ))}
+                <option value="">Без владельца</option>
+                <optgroup label="Партнёры">
+                  {partners.map((partner) => (
+                    <option key={partner.id} value={`partner:${partner.id}`}>
+                      {partner.name}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Рекламодатели">
+                  {advertisers.map((advertiser) => (
+                    <option key={advertiser.id} value={`advertiser:${advertiser.id}`}>
+                      {advertiser.name}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">

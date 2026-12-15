@@ -990,6 +990,12 @@ button {
   margin-top: 24px;
 }
 
+[data-advertiser-contacts] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .partner-offer-note {
   margin: 8px 0 0;
   color: var(--muted);

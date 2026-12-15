@@ -687,6 +687,7 @@ export function installFetchMock(): void {
         blurb: (body.blurb as string) ?? '',
         maps_url: body.maps_url as string,
         partner_id: (body.partner_id as string | null) ?? null,
+        advertiser_id: (body.advertiser_id as string | null) ?? null,
         is_active: body.is_active !== false,
         mike_recommends: body.mike_recommends === true,
         latitude: 7.76,
@@ -776,6 +777,10 @@ export function installFetchMock(): void {
       const id = decodeURIComponent(knowledgeBaseMatch[1])
       knowledgeBase = knowledgeBase.filter((row) => row.id !== id)
       return new Response(null, { status: 204 })
+    }
+
+    if (path === '/api/advertisers' && method === 'GET') {
+      return json([])
     }
 
     if (path === '/api/partners' && method === 'GET') {

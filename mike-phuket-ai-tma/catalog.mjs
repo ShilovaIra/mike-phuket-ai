@@ -36,9 +36,10 @@ function byRecommendThenName(a, b) {
   return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 }
 
-export function directoryView(partners, places, saved) {
+export function directoryView(partners, places, saved, advertisers = []) {
   const savedPlaces = new Set(saved.places);
   const savedPartners = new Set(saved.partners);
+  const savedAdvertisers = new Set(saved.advertisers || []);
   const listed = [...partners].sort(
     (a, b) =>
       a.sort_order - b.sort_order || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
@@ -67,10 +68,25 @@ export function directoryView(partners, places, saved) {
     imageUrl: photoUrl(place.photo_url),
     saved: savedPlaces.has(place.id),
   });
+  const advertiserRows = [...advertisers]
+    .sort(
+      (a, b) =>
+        a.sort_order - b.sort_order || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+    )
+    .map((advertiser) => ({
+      kind: "advertiser",
+      id: advertiser.id,
+      name: advertiser.name,
+      subtitle: "",
+      blurb: advertiser.blurb || "",
+      imageUrl: advertiser.logo_url || "",
+      saved: savedAdvertisers.has(advertiser.id),
+    }));
   return {
     recommendations: [
       ...partnerRows,
       ...unbound.filter((place) => place.mike_recommends).map(placeRow),
+      ...advertiserRows,
     ],
     places: unbound.map(placeRow),
   };
@@ -82,7 +98,7 @@ function partnerDescription(partner) {
   return (partner.type_label || "").trim();
 }
 
-export function homeView(partners, places) {
+export function homeView(partners, places, advertisers = []) {
   const listed = [...partners].sort(
     (a, b) =>
       a.sort_order - b.sort_order || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
@@ -100,6 +116,18 @@ export function homeView(partners, places) {
         .filter((place) => !place.partner && place.mike_recommends)
         .map(placeCard)
         .sort(byRecommendThenName),
+      advertisers: [...advertisers]
+        .sort(
+          (a, b) =>
+            a.sort_order - b.sort_order || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+        )
+        .map((advertiser) => ({
+          id: advertiser.id,
+          name: advertiser.name,
+          logoUrl: advertiser.logo_url || "",
+          type: "advertiser",
+          description: (advertiser.blurb || "").trim(),
+        })),
     },
     places: {
       places: places
@@ -145,6 +173,32 @@ export function partnerOfferView(body) {
     url,
     label: label || "Перейти к партнёру",
   };
+}
+
+export function advertiserProfile(advertiser) {
+  const name = (advertiser.name || "").trim();
+  const blurb = advertiser.blurb || "";
+  const contacts = Array.isArray(advertiser.contacts) ? advertiser.contacts : [];
+  return {
+    name,
+    blurb,
+    showBlurb: blurb.trim().length > 0,
+    contacts,
+    ask: {
+      title: "Спросите Майка",
+      subtitle: "Узнайте больше об этой услуге",
+      draft: `Расскажи подробнее о рекламодателе ${name}`,
+    },
+  };
+}
+
+export function advertiserPage(advertiser, places) {
+  const offices = places
+    .filter((place) => place.advertiser && place.advertiser.id === advertiser.id)
+    .map(officeCard)
+    .sort(byRecommendThenName);
+  if (offices.length === 0) return { officesTitle: null, places: [] };
+  return { officesTitle: "Офисы рекламодателя", places: offices };
 }
 
 export function partnerPage(partner, places) {

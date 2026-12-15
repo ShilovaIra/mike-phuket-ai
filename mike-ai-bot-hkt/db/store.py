@@ -136,6 +136,11 @@ def _knowledge_base_entry(row: asyncpg.Record) -> KnowledgeBaseEntry:
         blurb=row["blurb"] or "",
         kind=row["kind"] or "",
         is_visible=row["is_visible"],
+        advertiser_id=row["advertiser_id"],
+        whatsapp=row["whatsapp"] or "",
+        telegram=row["telegram"] or "",
+        site=row["site"] or "",
+        phone=row["phone"] or "",
     )
 
 
@@ -143,12 +148,21 @@ _KNOWLEDGE_BASE_ROWS = """
 SELECT knowledge_base.id,
        knowledge_base.partner_id,
        knowledge_base.place_id,
-       COALESCE(place.name, partner.name) AS name,
-       COALESCE(place_partner.referral_url, partner.referral_url) AS referral_url,
+       knowledge_base.advertiser_id,
+       COALESCE(place.name, partner.name, advertiser.name) AS name,
+       COALESCE(place_partner.referral_url, partner.referral_url, '') AS referral_url,
        place.maps_url,
-       COALESCE(place.blurb, partner.blurb) AS blurb,
-       COALESCE(category.label, partner_type.topic_label, '') AS kind,
-       COALESCE(place.is_active, partner.is_active) AS is_visible
+       COALESCE(place.blurb, partner.blurb, advertiser.blurb) AS blurb,
+       COALESCE(
+           category.label,
+           partner_type.topic_label,
+           CASE WHEN advertiser.id IS NOT NULL THEN 'Рекламодатель' ELSE '' END
+       ) AS kind,
+       COALESCE(place.is_active, partner.is_active, advertiser.is_active) AS is_visible,
+       COALESCE(advertiser.whatsapp, '') AS whatsapp,
+       COALESCE(advertiser.telegram, '') AS telegram,
+       COALESCE(advertiser.site, '') AS site,
+       COALESCE(advertiser.phone, '') AS phone
 FROM knowledge_base
 LEFT JOIN partners AS partner ON partner.id = knowledge_base.partner_id
 LEFT JOIN partner_types AS partner_type ON partner_type.id = partner.partner_type_id
@@ -157,6 +171,7 @@ LEFT JOIN place_categories AS category ON category.id = place.category_id
 LEFT JOIN partners AS place_partner
     ON place_partner.id = place.partner_id
    AND place_partner.is_active
+LEFT JOIN advertisers AS advertiser ON advertiser.id = knowledge_base.advertiser_id
 """
 
 
@@ -1107,6 +1122,7 @@ class SessionStore:
         latitude: float,
         longitude: float,
         partner_id: UUID | None = None,
+        advertiser_id: UUID | None = None,
         blurb: str | None = None,
         is_active: bool = True,
         maps_url: str | None = None,
@@ -1119,13 +1135,14 @@ class SessionStore:
                     name = $2,
                     category_id = $3,
                     partner_id = $4,
-                    google_place_id = $5,
-                    latitude = $6,
-                    longitude = $7,
-                    blurb = $8,
-                    is_active = $9,
-                    maps_url = $10,
-                    mike_recommends = $11
+                    advertiser_id = $5,
+                    google_place_id = $6,
+                    latitude = $7,
+                    longitude = $8,
+                    blurb = $9,
+                    is_active = $10,
+                    maps_url = $11,
+                    mike_recommends = $12
                 WHERE id = $1
                 RETURNING {_PLACE_COLUMNS}
                 """,
@@ -1133,6 +1150,7 @@ class SessionStore:
                 name,
                 category_id,
                 partner_id,
+                advertiser_id,
                 google_place_id,
                 latitude,
                 longitude,
@@ -1488,14 +1506,15 @@ class SessionStore:
         telegram: str = "",
         site: str = "",
         phone: str = "",
+        sort_order: int = 0,
     ) -> Advertiser:
         async with self._pool.acquire() as conn:
             row = await conn.fetchrow(
                 f"""
                 INSERT INTO advertisers (
-                    name, blurb, is_active, whatsapp, telegram, site, phone
+                    name, blurb, is_active, whatsapp, telegram, site, phone, sort_order
                 )
-                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
                 RETURNING {_ADVERTISER_COLUMNS}
                 """,
                 name,
@@ -1505,23 +1524,47 @@ class SessionStore:
                 telegram,
                 site,
                 phone,
+                sort_order,
             )
         return _advertiser_from_row(row)
 
     async def update_advertiser(
-        self, advertiser_id: UUID, *, name: str, is_active: bool
+        self,
+        advertiser_id: UUID,
+        *,
+        name: str,
+        blurb: str = "",
+        is_active: bool = True,
+        sort_order: int = 0,
+        whatsapp: str = "",
+        telegram: str = "",
+        site: str = "",
+        phone: str = "",
     ) -> Advertiser:
         async with self._pool.acquire() as conn:
             row = await conn.fetchrow(
                 f"""
-                UPDATE advertisers
-                SET name = $2, is_active = $3
+                UPDATE advertisers SET
+                    name = $2,
+                    blurb = $3,
+                    is_active = $4,
+                    sort_order = $5,
+                    whatsapp = $6,
+                    telegram = $7,
+                    site = $8,
+                    phone = $9
                 WHERE id = $1
                 RETURNING {_ADVERTISER_COLUMNS}
                 """,
                 advertiser_id,
                 name,
+                blurb or None,
                 is_active,
+                sort_order,
+                whatsapp,
+                telegram,
+                site,
+                phone,
             )
         if row is None:
             raise KeyError(advertiser_id)
@@ -1535,6 +1578,33 @@ class SessionStore:
             )
         if result == "DELETE 0":
             raise KeyError(advertiser_id)
+
+    async def set_advertiser_logo(
+        self, advertiser_id: UUID, logo_path: str | None
+    ) -> tuple[str | None, Advertiser]:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                f"""
+                WITH old AS (
+                    SELECT logo_path FROM advertisers WHERE id = $1 FOR UPDATE
+                ),
+                updated AS (
+                    UPDATE advertisers SET logo_path = $2
+                    FROM old
+                    WHERE advertisers.id = $1
+                    RETURNING advertisers.id, advertisers.name, advertisers.blurb,
+                        advertisers.logo_path, advertisers.is_active, advertisers.sort_order,
+                        advertisers.whatsapp, advertisers.telegram, advertisers.site,
+                        advertisers.phone, old.logo_path AS previous_logo_path
+                )
+                SELECT * FROM updated
+                """,
+                advertiser_id,
+                logo_path,
+            )
+        if row is None:
+            raise KeyError(advertiser_id)
+        return row["previous_logo_path"], _advertiser_from_row(row)
 
     async def list_visible_advertisers(self) -> list[Advertiser]:
         async with self._pool.acquire() as conn:
@@ -1877,6 +1947,18 @@ class SessionStore:
                 RETURNING id
                 """,
                 place_id,
+            )
+            return await self._knowledge_base_entry_by_id(conn, entry_id)
+
+    async def add_knowledge_base_advertiser(self, advertiser_id: UUID) -> KnowledgeBaseEntry:
+        async with self._pool.acquire() as conn:
+            entry_id = await conn.fetchval(
+                """
+                INSERT INTO knowledge_base (advertiser_id)
+                VALUES ($1)
+                RETURNING id
+                """,
+                advertiser_id,
             )
             return await self._knowledge_base_entry_by_id(conn, entry_id)
 

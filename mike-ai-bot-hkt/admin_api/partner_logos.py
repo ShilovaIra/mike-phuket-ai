@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from admin_api.deps import require_admin
-from admin_api.payloads import partner_payload
+from admin_api.payloads import advertiser_payload, partner_payload
 from admin_api.tokens import create_logo_upload_token, decode_logo_upload_token
 from db.store import AdminUser, SessionStore
 from partners import is_bundled_logo
@@ -135,6 +135,57 @@ async def remove_partner_logo(
     if storage is not None:
         await _delete_previous_upload(storage, previous)
     return partner_payload(partner, storage)
+
+
+@router.put("/api/advertisers/{advertiser_id}/logo")
+async def link_advertiser_logo(
+    request: Request,
+    advertiser_id: UUID,
+    body: LinkLogoIn,
+    admin: AdminUser = Depends(require_admin),
+) -> dict:
+    _ = admin
+    storage = _require_storage(request)
+    try:
+        staged_key = decode_logo_upload_token(body.upload_token)
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=400, detail=UPLOAD_EXPIRED) from None
+
+    staged = PurePosixPath(staged_key)
+    key = f"advertisers/{advertiser_id}/logo-{staged.stem[:12]}{staged.suffix}"
+    try:
+        await run_in_threadpool(storage.copy, staged_key, key)
+    except StorageError:
+        logger.exception("Linking staged logo %s failed", staged_key)
+        raise HTTPException(status_code=503, detail=STORAGE_DOWN) from None
+
+    try:
+        previous, advertiser = await _store(request).set_advertiser_logo(advertiser_id, key)
+    except KeyError:
+        await _delete_quietly(storage, key)
+        raise HTTPException(status_code=404, detail="Рекламодатель не найден") from None
+
+    await _delete_quietly(storage, staged_key)
+    await _delete_previous_upload(storage, previous, keep=key)
+    return advertiser_payload(advertiser, storage)
+
+
+@router.delete("/api/advertisers/{advertiser_id}/logo")
+async def remove_advertiser_logo(
+    request: Request,
+    advertiser_id: UUID,
+    admin: AdminUser = Depends(require_admin),
+) -> dict:
+    _ = admin
+    try:
+        previous, advertiser = await _store(request).set_advertiser_logo(advertiser_id, None)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Рекламодатель не найден") from None
+
+    storage: AssetStorage | None = request.app.state.storage
+    if storage is not None:
+        await _delete_previous_upload(storage, previous)
+    return advertiser_payload(advertiser, storage)
 
 
 async def _delete_previous_upload(

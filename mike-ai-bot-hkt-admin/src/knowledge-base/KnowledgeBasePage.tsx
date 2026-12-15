@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { advertisersApi, type Advertiser } from '../advertisers/advertisersApi'
 import { partnerTypesApi, type PartnerType } from '../partner-types/partnerTypesApi'
 import { partnersApi, type Partner } from '../partners/partnersApi'
 import { placeCategoriesApi, type PlaceCategory } from '../place-categories/placeCategoriesApi'
@@ -14,9 +15,13 @@ function addableChoices(
   types: PartnerType[],
   places: Place[],
   categories: PlaceCategory[],
+  advertisers: Advertiser[],
 ): Choice[] {
   const partnerIds = new Set(entries.flatMap((entry) => (entry.partner_id ? [entry.partner_id] : [])))
   const placeIds = new Set(entries.flatMap((entry) => (entry.place_id ? [entry.place_id] : [])))
+  const advertiserIds = new Set(
+    entries.flatMap((entry) => (entry.advertiser_id ? [entry.advertiser_id] : [])),
+  )
   for (const place of places) {
     if (placeIds.has(place.id) && place.partner_id) partnerIds.add(place.partner_id)
   }
@@ -28,6 +33,12 @@ function addableChoices(
       value: `partner:${partner.id}`,
       label: `${partner.name} (${typeLabel[partner.type] ?? partner.type})`,
     }))
+  const advertiserChoices = advertisers
+    .filter((advertiser) => !advertiserIds.has(advertiser.id))
+    .map((advertiser) => ({
+      value: `advertiser:${advertiser.id}`,
+      label: `${advertiser.name} (Рекламодатель)`,
+    }))
   const placeChoices = places
     .filter((place) => !placeIds.has(place.id))
     .filter((place) => !place.partner_id || !partnerIds.has(place.partner_id))
@@ -35,18 +46,24 @@ function addableChoices(
       value: `place:${place.id}`,
       label: `${place.name} (${categoryLabel[place.category] ?? place.category})`,
     }))
-  return [...partnerChoices, ...placeChoices]
+  return [...partnerChoices, ...advertiserChoices, ...placeChoices]
 }
 
 function entryMark(
   entry: KnowledgeBaseEntry,
   partners: Partner[],
   places: Place[],
+  advertisers: Advertiser[],
 ): { src: string | null; alt: string; letter: string } {
   const letter = Array.from(entry.name.trim())[0] ?? '?'
   if (entry.partner_id) {
     const partner = partners.find((item) => item.id === entry.partner_id)
     if (partner?.logo_url) return { src: partner.logo_url, alt: `Логотип ${partner.name}`, letter }
+    return { src: null, alt: letter, letter }
+  }
+  if (entry.advertiser_id) {
+    const advertiser = advertisers.find((item) => item.id === entry.advertiser_id)
+    if (advertiser?.logo_url) return { src: advertiser.logo_url, alt: `Логотип ${advertiser.name}`, letter }
     return { src: null, alt: letter, letter }
   }
   const place = places.find((item) => item.id === entry.place_id)
@@ -80,6 +97,7 @@ function LinkLine({ href }: { href: string }) {
 export function KnowledgeBasePage() {
   const [entries, setEntries] = useState<KnowledgeBaseEntry[] | null>(null)
   const [partners, setPartners] = useState<Partner[]>([])
+  const [advertisers, setAdvertisers] = useState<Advertiser[]>([])
   const [places, setPlaces] = useState<Place[]>([])
   const [choices, setChoices] = useState<Choice[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -88,17 +106,19 @@ export function KnowledgeBasePage() {
   const [adding, setAdding] = useState(false)
 
   async function reload() {
-    const [nextEntries, nextPartners, types, nextPlaces, categories] = await Promise.all([
+    const [nextEntries, nextPartners, types, nextPlaces, categories, nextAdvertisers] = await Promise.all([
       knowledgeBaseApi.list(),
       partnersApi.list(),
       partnerTypesApi.list(),
       placesApi.list(),
       placeCategoriesApi.list(),
+      advertisersApi.list(),
     ])
     setEntries(nextEntries)
     setPartners(nextPartners)
+    setAdvertisers(nextAdvertisers)
     setPlaces(nextPlaces)
-    setChoices(addableChoices(nextEntries, nextPartners, types, nextPlaces, categories))
+    setChoices(addableChoices(nextEntries, nextPartners, types, nextPlaces, categories, nextAdvertisers))
   }
 
   useEffect(() => {
@@ -206,7 +226,7 @@ export function KnowledgeBasePage() {
                   </tr>
                 ) : (
                   visible.map((entry) => {
-                    const mark = entryMark(entry, partners, places)
+                    const mark = entryMark(entry, partners, places, advertisers)
                     return (
                       <tr key={entry.id}>
                         <td>
@@ -228,7 +248,10 @@ export function KnowledgeBasePage() {
                           <div className="roster-links">
                             <LinkLine href={entry.referral_url} />
                             <LinkLine href={entry.maps_url} />
-                            {!entry.referral_url && !entry.maps_url ? '—' : null}
+                            {(entry.contacts ?? []).map((contact) => (
+                              <LinkLine key={contact.url} href={contact.url} />
+                            ))}
+                            {!entry.referral_url && !entry.maps_url && !(entry.contacts ?? []).length ? '—' : null}
                           </div>
                         </td>
                         <td>
@@ -307,6 +330,7 @@ function AddDialog({
     setPending(true)
     try {
       if (kind === 'place') await knowledgeBaseApi.add({ place_id: id })
+      else if (kind === 'advertiser') await knowledgeBaseApi.add({ advertiser_id: id })
       else await knowledgeBaseApi.add({ partner_id: id })
       await onSaved()
     } catch (err) {
