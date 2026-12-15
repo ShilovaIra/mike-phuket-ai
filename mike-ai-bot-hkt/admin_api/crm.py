@@ -293,8 +293,37 @@ async def list_packages(
     return [_package_payload(package) for package in packages]
 
 
+class PackageIn(BaseModel):
+    name: str
+    regular_price: Optional[int] = None
+
+
 class PackagePatch(BaseModel):
     regular_price: int
+
+
+@router.post("/api/crm/packages", status_code=201)
+async def create_package(
+    request: Request,
+    body: PackageIn,
+    user: CrmUser = Depends(require_crm_user),
+) -> dict:
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Недостаточно прав")
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Укажите название")
+    if body.regular_price is not None and body.regular_price < 0:
+        raise HTTPException(status_code=400, detail="Цена не может быть отрицательной")
+    try:
+        package = await _store(request).create_crm_package(
+            name=name, regular_price=body.regular_price
+        )
+    except Exception as exc:
+        if getattr(exc, "sqlstate", None) == "23505":
+            raise HTTPException(status_code=409, detail="Такой тариф уже есть") from exc
+        raise
+    return _package_payload(package)
 
 
 @router.patch("/api/crm/packages/{package_id}")

@@ -587,6 +587,23 @@ class SessionStore:
             for row in rows
         ]
 
+    async def create_crm_package(self, *, name: str, regular_price: int | None) -> CrmPackage:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """
+                INSERT INTO crm_packages (name, regular_price, sort_order)
+                VALUES (
+                    $1,
+                    $2,
+                    COALESCE((SELECT MAX(sort_order) FROM crm_packages), 0) + 10
+                )
+                RETURNING id, name, regular_price
+                """,
+                name,
+                regular_price,
+            )
+        return CrmPackage(id=row["id"], name=row["name"], regular_price=row["regular_price"])
+
     async def set_crm_package_price(self, package_id: UUID, *, regular_price: int) -> CrmPackage | None:
         async with self._pool.acquire() as conn:
             row = await conn.fetchrow(

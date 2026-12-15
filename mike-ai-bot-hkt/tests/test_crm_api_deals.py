@@ -470,3 +470,47 @@ async def test_dashboard_counts_this_month_in_bangkok_for_the_deals_you_can_see(
     }
     assert other.json()["new_leads"] == 0
     assert other.json()["sales"] == 0
+
+
+@requires_db
+@pytest.mark.asyncio
+async def test_admin_can_create_a_tariff_and_a_duplicate_name_is_rejected(store):
+    from admin_api.app import create_app
+
+    await store.create_crm_user(email="anna@example.com", password="secret", role="admin")
+    await store.create_crm_user(email="boris@example.com", password="secret", role="manager")
+
+    app = create_app(store=store)
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        admin = _auth(await _login(client, "anna@example.com"))
+        manager = _auth(await _login(client, "boris@example.com"))
+        forbidden = await client.post(
+            "/api/crm/packages",
+            headers=manager,
+            json={"name": "Season", "regular_price": 15000},
+        )
+        created = await client.post(
+            "/api/crm/packages",
+            headers=admin,
+            json={"name": "  Season  ", "regular_price": 15000},
+        )
+        listed = await client.get("/api/crm/packages", headers=admin)
+        duplicate = await client.post(
+            "/api/crm/packages",
+            headers=admin,
+            json={"name": "Season"},
+        )
+        blank = await client.post(
+            "/api/crm/packages",
+            headers=admin,
+            json={"name": "   "},
+        )
+
+    assert forbidden.status_code == 403
+    assert created.status_code == 201
+    assert created.json()["name"] == "Season"
+    assert created.json()["regular_price"] == 15000
+    assert any(item["name"] == "Season" for item in listed.json())
+    assert duplicate.status_code == 409
+    assert blank.status_code == 400
