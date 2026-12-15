@@ -11,3 +11,7 @@
 {$TMA_PUBLIC_HOST:app-staging.mikephuketai.com} {
 	reverse_proxy tma-web:80
 }
+
+{$CRM_PUBLIC_HOST:crm-staging.mikephuketai.com} {
+	reverse_proxy crm-web:80
+}

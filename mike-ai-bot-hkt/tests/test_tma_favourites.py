@@ -55,6 +55,7 @@ async def test_signed_user_saves_a_visible_place_and_reads_it_back(store):
             "photo_url": "media/places/placeholder.jpg",
             "mike_recommends": True,
             "partner": None,
+            "advertiser": None,
         }
     ]
 

@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
+from advertisers import contact_links
+
 
 @dataclass(frozen=True)
 class KnowledgeBaseEntry:
@@ -15,6 +17,11 @@ class KnowledgeBaseEntry:
     blurb: str
     kind: str
     is_visible: bool
+    advertiser_id: UUID | None = None
+    whatsapp: str = ""
+    telegram: str = ""
+    site: str = ""
+    phone: str = ""
 
 
 def format_for_prompt(entries: list[KnowledgeBaseEntry]) -> str:
@@ -34,6 +41,9 @@ def format_for_prompt(entries: list[KnowledgeBaseEntry]) -> str:
             parts.append(entry.blurb)
         if entry.referral_url:
             parts.append(entry.referral_url)
+        contact_urls = [item["url"] for item in contact_links(entry)]
+        if contact_urls:
+            parts.append(" ".join(contact_urls))
         if entry.maps_url:
             parts.append(entry.maps_url)
         lines.append("- " + " ".join(parts))

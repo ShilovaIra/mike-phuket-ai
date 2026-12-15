@@ -4,6 +4,7 @@ import { RequireAuth } from './auth/RequireAuth'
 import { PartnerUsersPage } from './partner-users/PartnerUsersPage'
 import { KnowledgeBasePage } from './knowledge-base/KnowledgeBasePage'
 import { PlacesPage } from './places/PlacesPage'
+import { AdvertisersPage } from './advertisers/AdvertisersPage'
 import { PartnersPage } from './partners/PartnersPage'
 import { BroadcastsPage } from './broadcasts/BroadcastsPage'
 import { StatsPage } from './stats/StatsPage'
@@ -16,6 +17,7 @@ export default function App() {
         <Route path="/stats" element={<StatsPage />} />
         <Route path="/broadcasts" element={<BroadcastsPage />} />
         <Route path="/partners" element={<PartnersPage />} />
+        <Route path="/advertisers" element={<AdvertisersPage />} />
         <Route path="/partner-types" element={<Navigate to="/partners" replace />} />
         <Route path="/place-categories" element={<Navigate to="/places?tab=categories" replace />} />
         <Route path="/places" element={<PlacesPage />} />

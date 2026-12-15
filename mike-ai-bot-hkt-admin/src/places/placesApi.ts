@@ -7,6 +7,7 @@ export type Place = {
   blurb: string
   maps_url: string
   partner_id: string | null
+  advertiser_id: string | null
   is_active: boolean
   mike_recommends: boolean
   latitude: number
@@ -30,6 +31,7 @@ export type PlaceInput = {
   blurb: string
   maps_url: string
   partner_id: string | null
+  advertiser_id: string | null
   is_active: boolean
   mike_recommends: boolean
 }

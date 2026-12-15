@@ -48,7 +48,16 @@ TRUNCATE TABLE
     partner_access,
     partner_users,
     knowledge_base,
+    advertiser_favourites,
+    advertisers,
     partners,
+    crm_activities,
+    crm_stage_events,
+    crm_tasks,
+    crm_deals,
+    crm_contacts,
+    crm_companies,
+    crm_users,
     admin_users
 RESTART IDENTITY CASCADE
 """
@@ -125,6 +134,7 @@ async def store() -> SessionStore:
         await conn.execute(RESET_PLACE_CATEGORIES_SQL)
         await conn.execute(RESEED_PLACE_CATEGORIES_SQL)
         await conn.execute(RESEED_CHOICE_PHRASES_SQL)
+        await conn.execute("UPDATE crm_packages SET regular_price = NULL")
 
     session_store = SessionStore(pool)
     yield session_store

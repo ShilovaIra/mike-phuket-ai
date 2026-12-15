@@ -226,6 +226,25 @@ CREATE TABLE IF NOT EXISTS partners (
 
 ALTER TABLE partners ADD COLUMN IF NOT EXISTS logo_path TEXT;
 
+CREATE TABLE IF NOT EXISTS advertisers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    blurb TEXT,
+    logo_path TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    sort_order INT NOT NULL DEFAULT 0,
+    whatsapp TEXT,
+    telegram TEXT,
+    site TEXT,
+    phone TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE advertisers ADD COLUMN IF NOT EXISTS whatsapp TEXT;
+ALTER TABLE advertisers ADD COLUMN IF NOT EXISTS telegram TEXT;
+ALTER TABLE advertisers ADD COLUMN IF NOT EXISTS site TEXT;
+ALTER TABLE advertisers ADD COLUMN IF NOT EXISTS phone TEXT;
+
 -- Replace the slug column with a foreign key to partner_types.id.
 DO $$
 BEGIN
@@ -348,6 +367,110 @@ CREATE TABLE IF NOT EXISTS admin_users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS crm_users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'manager')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS crm_companies (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    blurb TEXT NOT NULL DEFAULT '',
+    site TEXT NOT NULL DEFAULT '',
+    advertiser_id UUID REFERENCES advertisers (id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS blurb TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS site TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS advertiser_id UUID REFERENCES advertisers (id);
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS instagram TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS crm_contacts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    company_id UUID NOT NULL UNIQUE REFERENCES crm_companies (id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL DEFAULT '',
+    whatsapp TEXT NOT NULL DEFAULT '',
+    telegram TEXT NOT NULL DEFAULT ''
+);
+
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS whatsapp TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS telegram TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS job_title TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS crm_packages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL UNIQUE,
+    regular_price INT,
+    sort_order INT NOT NULL DEFAULT 0
+);
+
+INSERT INTO crm_packages (name, sort_order)
+VALUES ('Basic', 10), ('Business', 20), ('Individual', 30)
+ON CONFLICT (name) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS crm_deals (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    company_id UUID NOT NULL REFERENCES crm_companies (id) ON DELETE CASCADE,
+    owner_id UUID NOT NULL REFERENCES crm_users (id),
+    stage TEXT NOT NULL DEFAULT 'Новый лид',
+    package_id UUID REFERENCES crm_packages (id),
+    regular_price INT,
+    discount INT,
+    final_price INT,
+    currency TEXT NOT NULL DEFAULT 'THB',
+    start_date DATE,
+    end_date DATE,
+    payment_status TEXT NOT NULL DEFAULT 'unpaid',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS package_id UUID REFERENCES crm_packages (id);
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS regular_price INT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS discount INT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS final_price INT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'THB';
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS start_date DATE;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS end_date DATE;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'unpaid';
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS loss_reason TEXT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS potential_amount INT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS crm_activities (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_id UUID NOT NULL REFERENCES crm_deals (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS crm_stage_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_id UUID NOT NULL REFERENCES crm_deals (id) ON DELETE CASCADE,
+    stage TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS crm_tasks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_id UUID NOT NULL REFERENCES crm_deals (id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    due_at TIMESTAMPTZ NOT NULL,
+    done_at TIMESTAMPTZ,
+    kind TEXT NOT NULL DEFAULT 'next',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 ALTER TABLE users
     ADD COLUMN IF NOT EXISTS last_inbound_at TIMESTAMPTZ;
 
@@ -442,6 +565,7 @@ CREATE TABLE IF NOT EXISTS places (
     name TEXT NOT NULL,
     category_id UUID NOT NULL REFERENCES place_categories (id) ON DELETE RESTRICT,
     partner_id UUID REFERENCES partners (id) ON DELETE RESTRICT,
+    advertiser_id UUID REFERENCES advertisers (id) ON DELETE SET NULL,
     google_place_id TEXT UNIQUE,
     latitude DOUBLE PRECISION NOT NULL,
     longitude DOUBLE PRECISION NOT NULL,
@@ -452,6 +576,7 @@ CREATE TABLE IF NOT EXISTS places (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE places ADD COLUMN IF NOT EXISTS advertiser_id UUID REFERENCES advertisers (id) ON DELETE SET NULL;
 ALTER TABLE places ADD COLUMN IF NOT EXISTS maps_url TEXT;
 ALTER TABLE places ADD COLUMN IF NOT EXISTS mike_recommends BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE places ALTER COLUMN google_place_id DROP NOT NULL;
@@ -484,6 +609,13 @@ CREATE TABLE IF NOT EXISTS partner_favourites (
 CREATE INDEX IF NOT EXISTS partner_favourites_user_created
     ON partner_favourites (user_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS advertiser_favourites (
+    user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    advertiser_id UUID NOT NULL REFERENCES advertisers (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, advertiser_id)
+);
+
 CREATE TABLE IF NOT EXISTS knowledge_base (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     partner_id UUID REFERENCES partners (id) ON DELETE CASCADE,
@@ -514,6 +646,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS knowledge_base_partner_id_key
 
 CREATE UNIQUE INDEX IF NOT EXISTS knowledge_base_place_id_key
     ON knowledge_base (place_id);
+
+ALTER TABLE knowledge_base ADD COLUMN IF NOT EXISTS advertiser_id UUID REFERENCES advertisers (id) ON DELETE CASCADE;
+ALTER TABLE knowledge_base DROP CONSTRAINT IF EXISTS knowledge_base_one_target;
+ALTER TABLE knowledge_base ADD CONSTRAINT knowledge_base_one_target CHECK (
+    (partner_id IS NOT NULL)::int
+    + (place_id IS NOT NULL)::int
+    + (advertiser_id IS NOT NULL)::int = 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS knowledge_base_advertiser_id_key
+    ON knowledge_base (advertiser_id);
 
 CREATE TABLE IF NOT EXISTS broadcasts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

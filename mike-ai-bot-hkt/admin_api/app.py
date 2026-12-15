@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, field_validator, model_validator
 
 from admin_api.broadcasts import router as broadcasts_router
+from admin_api.crm import router as crm_router
 from admin_api.map import router as map_router
 from admin_api.deps import require_admin
 from admin_api.partner_logos import router as partner_logos_router
@@ -22,13 +23,14 @@ from admin_api.place_photos import (
 )
 from admin_api.place_photos import router as place_photos_router
 from admin_api.passwords import verify_password
-from admin_api.payloads import partner_payload
+from admin_api.payloads import advertiser_payload, partner_payload
 from knowledge_base import KnowledgeBaseEntry
 from admin_api.tokens import create_access_token
 from db.store import AdminUser, SessionStore
 from db.url import resolve_database_url
 from partner_dashboard.router import router as partner_dashboard_router
 from maps_pin import follow_maps_redirect, resolve_maps_link
+from advertisers import contact_links
 from partners import PartnerType
 from place_maps import tracked_maps_url
 from tma_chat import (
@@ -44,6 +46,7 @@ from tma_chat import (
 from tma_favourites import list_places as tma_favourite_places
 from tma_favourites import list_saved as tma_list_saved
 from tma_favourites import open_session as tma_open_session
+from tma_favourites import save_advertiser as tma_save_advertiser
 from tma_favourites import save_partner as tma_save_partner
 from tma_favourites import save_place as tma_save_place
 from tma_offers import open_partner_offer as tma_open_partner_offer
@@ -59,6 +62,17 @@ def _type_label(topic_label: str) -> str:
     while text and not text[0].isalnum():
         text = text[1:]
     return text.lstrip()
+
+
+def _catalog_advertiser(advertiser, storage: AssetStorage | None = None) -> dict:
+    card = advertiser_payload(advertiser, storage)
+    return {
+        "id": card["id"],
+        "name": card["name"],
+        "blurb": card["blurb"],
+        "logo_url": card["logo_url"],
+        "sort_order": card["sort_order"],
+    }
 
 
 def _catalog_partner(partner, storage: AssetStorage | None) -> dict:
@@ -80,6 +94,7 @@ def _catalog_card(
     partner: dict | None = None,
     *,
     category_slug: str = "",
+    advertiser: dict | None = None,
 ) -> dict:
     return {
         "id": str(place.id),
@@ -93,6 +108,7 @@ def _catalog_card(
         "photo_url": photo_url,
         "mike_recommends": place.mike_recommends,
         "partner": partner,
+        "advertiser": advertiser,
     }
 
 
@@ -117,11 +133,13 @@ class TmaOpenerIn(BaseModel):
 class KnowledgeBaseIn(BaseModel):
     partner_id: Optional[UUID] = None
     place_id: Optional[UUID] = None
+    advertiser_id: Optional[UUID] = None
 
     @model_validator(mode="after")
     def one_target(self):
-        if (self.partner_id is None) == (self.place_id is None):
-            raise ValueError("Укажите место или партнёра")
+        chosen = [self.partner_id, self.place_id, self.advertiser_id]
+        if sum(item is not None for item in chosen) != 1:
+            raise ValueError("Укажите место, партнёра или рекламодателя")
         return self
 
 
@@ -130,11 +148,13 @@ def _knowledge_base_payload(entry: KnowledgeBaseEntry) -> dict:
         "id": str(entry.id),
         "partner_id": None if entry.partner_id is None else str(entry.partner_id),
         "place_id": None if entry.place_id is None else str(entry.place_id),
+        "advertiser_id": None if entry.advertiser_id is None else str(entry.advertiser_id),
         "name": entry.name,
         "kind": entry.kind,
         "blurb": entry.blurb,
         "referral_url": entry.referral_url,
         "maps_url": entry.maps_url,
+        "contacts": contact_links(entry),
         "in_chat": entry.is_visible,
     }
 
@@ -188,9 +208,16 @@ class PlaceIn(BaseModel):
     maps_url: str
     blurb: str = ""
     partner_id: Optional[UUID] = None
+    advertiser_id: Optional[UUID] = None
     is_active: bool = True
     mike_recommends: bool = False
     photos: Optional[List[PlacePhotoIn]] = None
+
+    @model_validator(mode="after")
+    def one_owner(self):
+        if self.partner_id is not None and self.advertiser_id is not None:
+            raise ValueError("У места один владелец")
+        return self
 
 
 class PartnerIn(BaseModel):
@@ -198,6 +225,17 @@ class PartnerIn(BaseModel):
     type: str
     referral_url: str
     blurb: str = ""
+    is_active: bool = True
+    sort_order: int = 0
+
+
+class AdvertiserIn(BaseModel):
+    name: str
+    blurb: str = ""
+    whatsapp: str = ""
+    telegram: str = ""
+    site: str = ""
+    phone: str = ""
     is_active: bool = True
     sort_order: int = 0
 
@@ -233,6 +271,7 @@ def _place_payload(
         "latitude": place.latitude,
         "longitude": place.longitude,
         "partner_id": None if place.partner_id is None else str(place.partner_id),
+        "advertiser_id": None if place.advertiser_id is None else str(place.advertiser_id),
         "is_active": place.is_active,
         "mike_recommends": place.mike_recommends,
         "photos": photos,
@@ -440,6 +479,7 @@ def create_app(
         store = _store(request)
         categories = {item.id: item for item in await store.list_place_categories()}
         partners = {item.id: item for item in await store.list_partners()}
+        advertisers = {item.id: item for item in await store.list_advertisers()}
         storage = request.app.state.storage
         payloads = []
         for place in await store.list_visible_places():
@@ -448,6 +488,8 @@ def create_app(
             photo_url = storage.public_url(cover) if storage is not None else cover
             bound = partners.get(place.partner_id) if place.partner_id else None
             partner = _catalog_partner(bound, storage) if bound is not None else None
+            owner = advertisers.get(place.advertiser_id) if place.advertiser_id else None
+            advertiser = _catalog_advertiser(owner, storage) if owner is not None else None
             category = categories[place.category_id]
             payloads.append(
                 _catalog_card(
@@ -456,6 +498,7 @@ def create_app(
                     photo_url,
                     partner,
                     category_slug=category.slug,
+                    advertiser=advertiser,
                 )
             )
         return payloads
@@ -472,6 +515,16 @@ def create_app(
             card = _catalog_partner(partner, storage)
             card["type"] = partner.type
             card["type_label"] = _type_label(types[partner.type].topic_label)
+            payloads.append(card)
+        return payloads
+
+    @app.get("/api/catalog/advertisers")
+    async def list_catalog_advertisers(request: Request) -> list[dict]:
+        storage = request.app.state.storage
+        payloads = []
+        for advertiser in await _store(request).list_visible_advertisers():
+            card = _catalog_advertiser(advertiser, storage)
+            card["contacts"] = contact_links(advertiser)
             payloads.append(card)
         return payloads
 
@@ -506,6 +559,7 @@ def create_app(
                 longitude=longitude,
                 maps_url=maps_url,
                 partner_id=body.partner_id,
+                advertiser_id=body.advertiser_id,
                 is_active=body.is_active,
                 blurb=body.blurb or None,
                 mike_recommends=body.mike_recommends,
@@ -548,6 +602,7 @@ def create_app(
                 longitude=longitude,
                 maps_url=maps_url,
                 partner_id=body.partner_id,
+                advertiser_id=body.advertiser_id,
                 is_active=body.is_active,
                 blurb=body.blurb or None,
                 mike_recommends=body.mike_recommends,
@@ -589,6 +644,73 @@ def create_app(
             sort_order=body.sort_order,
         )
         return partner_payload(created, request.app.state.storage)
+
+    @app.post("/api/advertisers", status_code=201)
+    async def create_advertiser(
+        request: Request,
+        body: AdvertiserIn,
+        admin: AdminUser = Depends(require_admin),
+    ) -> dict:
+        _ = admin
+        created = await _store(request).create_advertiser(
+            name=body.name,
+            blurb=body.blurb,
+            is_active=body.is_active,
+            whatsapp=body.whatsapp,
+            telegram=body.telegram,
+            site=body.site,
+            phone=body.phone,
+            sort_order=body.sort_order,
+        )
+        return advertiser_payload(created, request.app.state.storage)
+
+    @app.get("/api/advertisers")
+    async def list_advertisers(
+        request: Request,
+        admin: AdminUser = Depends(require_admin),
+    ) -> list[dict]:
+        _ = admin
+        storage = request.app.state.storage
+        return [
+            advertiser_payload(advertiser, storage)
+            for advertiser in await _store(request).list_advertisers()
+        ]
+
+    @app.patch("/api/advertisers/{advertiser_id}")
+    async def update_advertiser(
+        request: Request,
+        advertiser_id: UUID,
+        body: AdvertiserIn,
+        admin: AdminUser = Depends(require_admin),
+    ) -> dict:
+        _ = admin
+        try:
+            updated = await _store(request).update_advertiser(
+                advertiser_id,
+                name=body.name,
+                blurb=body.blurb,
+                is_active=body.is_active,
+                sort_order=body.sort_order,
+                whatsapp=body.whatsapp,
+                telegram=body.telegram,
+                site=body.site,
+                phone=body.phone,
+            )
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Рекламодатель не найден") from None
+        return advertiser_payload(updated, request.app.state.storage)
+
+    @app.delete("/api/advertisers/{advertiser_id}", status_code=204)
+    async def delete_advertiser(
+        request: Request,
+        advertiser_id: UUID,
+        admin: AdminUser = Depends(require_admin),
+    ) -> None:
+        _ = admin
+        try:
+            await _store(request).delete_advertiser(advertiser_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="Рекламодатель не найден") from None
 
     @app.patch("/api/partners/{partner_id}")
     async def update_partner(
@@ -634,6 +756,8 @@ def create_app(
                 if await store.place_partner_is_in_knowledge_base(body.place_id):
                     raise HTTPException(status_code=409, detail="Уже в базе знаний")
                 entry = await store.add_knowledge_base_place(body.place_id)
+            elif body.advertiser_id is not None:
+                entry = await store.add_knowledge_base_advertiser(body.advertiser_id)
             else:
                 partner_id = body.partner_id
                 assert partner_id is not None
@@ -772,6 +896,7 @@ def create_app(
             raise HTTPException(status_code=401, detail="unauthorized") from None
         categories = {item.id: item for item in await store.list_place_categories()}
         partners = {item.id: item for item in await store.list_partners()}
+        advertisers = {item.id: item for item in await store.list_advertisers()}
         types = {item.slug: item for item in await store.list_partner_types()}
         storage = request.app.state.storage
         payloads = []
@@ -793,6 +918,24 @@ def create_app(
                 card["kind"] = "place"
                 payloads.append(card)
                 continue
+            if kind == "advertiser":
+                advertiser = advertisers.get(item_id)
+                if advertiser is None or not advertiser.is_active:
+                    continue
+                logo = advertiser.logo_path or ""
+                payloads.append(
+                    {
+                        "kind": "advertiser",
+                        "id": str(advertiser.id),
+                        "name": advertiser.name,
+                        "blurb": advertiser.blurb or "",
+                        "logo_url": (
+                            storage.public_url(logo) if logo and storage is not None else ""
+                        ),
+                        "contacts": contact_links(advertiser),
+                    }
+                )
+                continue
             partner = partners.get(item_id)
             if partner is None or not partner.is_active:
                 continue
@@ -809,6 +952,25 @@ def create_app(
                 }
             )
         return payloads
+
+    @app.put("/api/tma/favourites/advertisers/{advertiser_id}")
+    async def set_tma_advertiser_favourite(
+        request: Request,
+        advertiser_id: UUID,
+        body: FavouriteIn,
+        authorization: Optional[str] = Header(default=None),
+    ) -> dict:
+        try:
+            saved = await tma_save_advertiser(
+                _store(request),
+                init_data=_tma_init_data(authorization),
+                bot_token=_bot_token(),
+                advertiser_id=advertiser_id,
+                saved=body.saved,
+            )
+        except InvalidInitData:
+            raise HTTPException(status_code=401, detail="unauthorized") from None
+        return {"saved": saved}
 
     @app.put("/api/tma/favourites/partners/{partner_id}")
     async def set_tma_partner_favourite(
@@ -853,4 +1015,5 @@ def create_app(
     app.include_router(partner_logos_router)
     app.include_router(place_photos_router)
     app.include_router(partner_dashboard_router)
+    app.include_router(crm_router)
     return app

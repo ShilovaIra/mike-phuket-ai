@@ -47,7 +47,12 @@ export async function loadFavourites({ initData, fetch }) {
 }
 
 export async function setSaved({ kind, id, saved, initData, fetch }) {
-  const path = kind === "partner" ? `/api/tma/favourites/partners/${id}` : `/api/tma/favourites/${id}`;
+  const path =
+    kind === "partner"
+      ? `/api/tma/favourites/partners/${id}`
+      : kind === "advertiser"
+        ? `/api/tma/favourites/advertisers/${id}`
+        : `/api/tma/favourites/${id}`;
   const response = await fetch(path, {
     method: "PUT",
     headers: { ...tmaHeaders(initData), "Content-Type": "application/json" },
@@ -111,12 +116,13 @@ function placeRow(item) {
 
 function serviceRow(item) {
   const logo = String(item.logo_url || "").trim();
+  const advertiser = item.kind === "advertiser";
   return {
     group: "service",
-    kind: "partner",
+    kind: advertiser ? "advertiser" : "partner",
     id: item.id,
     name: item.name || "",
-    subtitle: item.type_label || "",
+    subtitle: advertiser ? "" : item.type_label || "",
     imageUrl: logo,
     imageFit: logo ? imageFit(logo) : "",
     detailsLabel: SAVED_COPY.detailsLabel,
@@ -135,7 +141,7 @@ export function favouritesView(items) {
   const services = [];
   for (const item of items || []) {
     if (!item || typeof item !== "object") continue;
-    if (item.kind === "partner") services.push(serviceRow(item));
+    if (item.kind === "partner" || item.kind === "advertiser") services.push(serviceRow(item));
     else places.push(placeRow(item));
   }
   const count = places.length + services.length;

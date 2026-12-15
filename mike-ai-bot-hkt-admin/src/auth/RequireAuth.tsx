@@ -7,6 +7,7 @@ const LINKS = [
   { to: '/stats', label: 'Статистика', icon: 'chart' },
   { to: '/broadcasts', label: 'Рассылка', icon: 'send' },
   { to: '/partners', label: 'Партнёры', icon: 'users' },
+  { to: '/advertisers', label: 'Рекламодатели', icon: 'tag' },
   { to: '/places', label: 'Места', icon: 'pin' },
   { to: '/knowledge-base', label: 'База знаний', icon: 'book' },
   { to: '/partner-users', label: 'Пользователи партнёров', icon: 'idcard' },

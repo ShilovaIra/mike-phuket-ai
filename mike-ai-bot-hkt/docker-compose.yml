@@ -95,6 +95,20 @@ services:
     ports:
       - "${TMA_WEB_PORT:-8082}:80"
 
+  crm-web:
+    build:
+      context: ../mike-ai-bot-hkt-crm
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    image: mike-phuket-crm-web:local
+    restart: unless-stopped
+    depends_on:
+      admin-api:
+        condition: service_healthy
+    ports:
+      - "${CRM_WEB_PORT:-8083}:80"
+
   # TLS (compose profile `tls`). Hostnames come from .env
   # (staging: *-staging.mikephuketai.com; production: partners. / admin. / app.).
   caddy:
@@ -105,6 +119,7 @@ services:
       - partner-web
       - admin-web
       - tma-web
+      - crm-web
     ports:
       - "80:80"
       - "443:443"
@@ -112,6 +127,7 @@ services:
       PARTNER_PUBLIC_HOST: ${PARTNER_PUBLIC_HOST:-partners-staging.mikephuketai.com}
       ADMIN_PUBLIC_HOST: ${ADMIN_PUBLIC_HOST:-admin-staging.mikephuketai.com}
       TMA_PUBLIC_HOST: ${TMA_PUBLIC_HOST:-app-staging.mikephuketai.com}
+      CRM_PUBLIC_HOST: ${CRM_PUBLIC_HOST:-crm-staging.mikephuketai.com}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
