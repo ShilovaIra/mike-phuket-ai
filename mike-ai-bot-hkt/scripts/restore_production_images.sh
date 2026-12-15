@@ -20,7 +20,7 @@ elif [[ -n "${1:-}" ]]; then
 fi
 
 missing=0
-for name in mike-phuket-app mike-phuket-admin-web mike-phuket-partner-web mike-phuket-tma-web; do
+for name in mike-phuket-app mike-phuket-admin-web mike-phuket-partner-web mike-phuket-tma-web mike-phuket-crm-web; do
   if docker image inspect "${name}:previous" >/dev/null 2>&1; then
     docker tag "${name}:previous" "${name}:local"
     echo "Restored ${name}:local from ${name}:previous"

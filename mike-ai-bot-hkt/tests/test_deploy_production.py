@@ -54,11 +54,12 @@ def test_production_deploy_waits_for_pytest_on_main():
 
 def test_production_deploy_ships_runner_images_and_keeps_env():
     text = PRODUCTION_WORKFLOW.read_text()
-    assert "docker compose build bot admin-web partner-web tma-web" in text
+    assert "docker compose build bot admin-web partner-web tma-web crm-web" in text
     assert "mike-phuket-app:local" in text
     assert "mike-phuket-admin-web:local" in text
     assert "mike-phuket-partner-web:local" in text
     assert "mike-phuket-tma-web:local" in text
+    assert "mike-phuket-crm-web:local" in text
     assert "docker load" in text
     assert "docker image prune -af" in text
     assert "*-json.log" in text
@@ -97,7 +98,7 @@ def test_production_hand_deploy_builds_with_swap_and_ci_skips_it():
     assert "swapon" in hand_build
     assert "systemd-resolved" in hand_build
     assert "registry-1.docker.io" in hand_build
-    for service in ("bot", "admin-web", "partner-web", "tma-web"):
+    for service in ("bot", "admin-web", "partner-web", "tma-web", "crm-web"):
         assert f"docker compose build {service}" in hand_build
 
 
@@ -141,6 +142,7 @@ def test_production_deploy_rolls_back_images_and_resets_git_on_success():
         "mike-phuket-admin-web",
         "mike-phuket-partner-web",
         "mike-phuket-tma-web",
+        "mike-phuket-crm-web",
     )
     for image in images:
         assert f"tag_if_present {image}" in workflow
@@ -165,6 +167,7 @@ def test_restore_production_images_retags_the_previous_release():
         "mike-phuket-admin-web",
         "mike-phuket-partner-web",
         "mike-phuket-tma-web",
+        "mike-phuket-crm-web",
     ):
         assert name in text
     assert ":previous" in text
@@ -202,4 +205,5 @@ def test_production_env_example_uses_public_hosts():
     assert "PARTNER_PUBLIC_HOST=partners.mikephuketai.com" in text
     assert "ADMIN_PUBLIC_HOST=admin.mikephuketai.com" in text
     assert "COMPOSE_PROFILES=tls" in text
+    assert "CRM_PUBLIC_HOST=crm.mikephuketai.com" in text
     assert "PARTNER_OFFER_BASE_URL=https://partners.mikephuketai.com" in text
