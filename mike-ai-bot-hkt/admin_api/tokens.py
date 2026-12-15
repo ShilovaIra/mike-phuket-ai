@@ -16,6 +16,20 @@ def jwt_secret() -> str:
     return secret
 
 
+def create_crm_access_token(
+    *, user_id: UUID, email: str, role: str, ttl_hours: int = DEFAULT_TTL_HOURS
+) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+        "role": f"crm_{role}",
+        "iat": now,
+        "exp": now + timedelta(hours=ttl_hours),
+    }
+    return jwt.encode(payload, jwt_secret(), algorithm="HS256")
+
+
 def create_access_token(*, admin_id: UUID, email: str, ttl_hours: int = DEFAULT_TTL_HOURS) -> str:
     now = datetime.now(timezone.utc)
     payload = {

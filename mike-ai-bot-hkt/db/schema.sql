@@ -367,6 +367,110 @@ CREATE TABLE IF NOT EXISTS admin_users (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS crm_users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'manager')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS crm_companies (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    blurb TEXT NOT NULL DEFAULT '',
+    site TEXT NOT NULL DEFAULT '',
+    advertiser_id UUID REFERENCES advertisers (id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS blurb TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS site TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS advertiser_id UUID REFERENCES advertisers (id);
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS instagram TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_companies ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS crm_contacts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    company_id UUID NOT NULL UNIQUE REFERENCES crm_companies (id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL DEFAULT '',
+    whatsapp TEXT NOT NULL DEFAULT '',
+    telegram TEXT NOT NULL DEFAULT ''
+);
+
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS whatsapp TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS telegram TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS job_title TEXT NOT NULL DEFAULT '';
+ALTER TABLE crm_contacts ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS crm_packages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL UNIQUE,
+    regular_price INT,
+    sort_order INT NOT NULL DEFAULT 0
+);
+
+INSERT INTO crm_packages (name, sort_order)
+VALUES ('Basic', 10), ('Business', 20), ('Individual', 30)
+ON CONFLICT (name) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS crm_deals (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    company_id UUID NOT NULL REFERENCES crm_companies (id) ON DELETE CASCADE,
+    owner_id UUID NOT NULL REFERENCES crm_users (id),
+    stage TEXT NOT NULL DEFAULT 'Новый лид',
+    package_id UUID REFERENCES crm_packages (id),
+    regular_price INT,
+    discount INT,
+    final_price INT,
+    currency TEXT NOT NULL DEFAULT 'THB',
+    start_date DATE,
+    end_date DATE,
+    payment_status TEXT NOT NULL DEFAULT 'unpaid',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS package_id UUID REFERENCES crm_packages (id);
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS regular_price INT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS discount INT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS final_price INT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'THB';
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS start_date DATE;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS end_date DATE;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'unpaid';
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS loss_reason TEXT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS potential_amount INT;
+ALTER TABLE crm_deals ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS crm_activities (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_id UUID NOT NULL REFERENCES crm_deals (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS crm_stage_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_id UUID NOT NULL REFERENCES crm_deals (id) ON DELETE CASCADE,
+    stage TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS crm_tasks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deal_id UUID NOT NULL REFERENCES crm_deals (id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    due_at TIMESTAMPTZ NOT NULL,
+    done_at TIMESTAMPTZ,
+    kind TEXT NOT NULL DEFAULT 'next',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 ALTER TABLE users
     ADD COLUMN IF NOT EXISTS last_inbound_at TIMESTAMPTZ;
 

@@ -93,6 +93,91 @@ class AdminUser:
 
 
 @dataclass(frozen=True)
+class CrmUser:
+    id: UUID
+    email: str
+    password_hash: str
+    role: str
+
+
+@dataclass(frozen=True)
+class CrmPackage:
+    id: UUID
+    name: str
+    regular_price: int | None
+
+
+@dataclass(frozen=True)
+class CrmDeal:
+    id: UUID
+    company_name: str
+    contact_name: str
+    stage: str
+    owner_email: str
+    payment_status: str = "unpaid"
+    currency: str = "THB"
+    regular_price: int | None = None
+    discount: int | None = None
+    final_price: int | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    loss_reason: str | None = None
+    category: str = ""
+    source: str = ""
+    phone: str = ""
+    email: str = ""
+    site: str = ""
+    description: str = ""
+    instagram: str = ""
+    address: str = ""
+    job_title: str = ""
+    language: str = ""
+    advertiser_id: str | None = None
+    next_contact_at: str | None = None
+
+
+def _bangkok_iso(value) -> str | None:
+    if value is None:
+        return None
+    from zoneinfo import ZoneInfo
+
+    return value.astimezone(ZoneInfo("Asia/Bangkok")).isoformat()
+
+
+def _crm_deal_from_row(row) -> CrmDeal:
+    start = row["start_date"]
+    end = row["end_date"]
+    advertiser_id = row["advertiser_id"]
+    return CrmDeal(
+        id=row["id"],
+        company_name=row["company_name"],
+        contact_name=row["contact_name"],
+        stage=row["stage"],
+        owner_email=row["owner_email"],
+        payment_status=row["payment_status"],
+        currency=row["currency"],
+        regular_price=row["regular_price"],
+        discount=row["discount"],
+        final_price=row["final_price"],
+        start_date=None if start is None else start.isoformat(),
+        end_date=None if end is None else end.isoformat(),
+        loss_reason=row["loss_reason"],
+        category=row["category"] or "",
+        source=row["source"] or "",
+        phone=row["phone"] or "",
+        email=row["email"] or "",
+        site=row["site"] or "",
+        description=row["description"] or "",
+        instagram=row["instagram"] or "",
+        address=row["address"] or "",
+        job_title=row["job_title"] or "",
+        language=row["language"] or "",
+        advertiser_id=None if advertiser_id is None else str(advertiser_id),
+        next_contact_at=_bangkok_iso(row["next_contact_at"]),
+    )
+
+
+@dataclass(frozen=True)
 class DueFollowUpJob:
     id: UUID
     kind: str
@@ -295,6 +380,672 @@ class SessionStore:
         if row is None:
             return None
         return AdminUser(id=row["id"], email=row["email"], password_hash=row["password_hash"])
+
+    async def create_crm_user(self, *, email: str, password: str, role: str) -> CrmUser:
+        from admin_api.passwords import hash_password
+
+        password_hash = hash_password(password)
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """
+                INSERT INTO crm_users (email, password_hash, role)
+                VALUES ($1, $2, $3)
+                RETURNING id, email, password_hash, role
+                """,
+                email.lower().strip(),
+                password_hash,
+                role,
+            )
+        return CrmUser(
+            id=row["id"],
+            email=row["email"],
+            password_hash=row["password_hash"],
+            role=row["role"],
+        )
+
+    async def get_crm_user_by_email(self, email: str) -> CrmUser | None:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT id, email, password_hash, role
+                FROM crm_users
+                WHERE email = $1
+                """,
+                email.lower().strip(),
+            )
+        if row is None:
+            return None
+        return CrmUser(
+            id=row["id"],
+            email=row["email"],
+            password_hash=row["password_hash"],
+            role=row["role"],
+        )
+
+    async def create_crm_deal(
+        self,
+        *,
+        owner_id: UUID,
+        company_name: str,
+        contact_name: str,
+        blurb: str = "",
+        site: str = "",
+        phone: str = "",
+        whatsapp: str = "",
+        telegram: str = "",
+        category: str = "",
+        source: str = "",
+        email: str = "",
+        instagram: str = "",
+        address: str = "",
+        job_title: str = "",
+        language: str = "",
+        potential_amount: int | None = None,
+    ) -> CrmDeal:
+        async with self._pool.acquire() as conn:
+            async with conn.transaction():
+                company_id = await conn.fetchval(
+                    """
+                    INSERT INTO crm_companies (name, blurb, site, category, instagram, address)
+                    VALUES ($1, $2, $3, $4, $5, $6)
+                    RETURNING id
+                    """,
+                    company_name,
+                    blurb,
+                    site,
+                    category,
+                    instagram,
+                    address,
+                )
+                await conn.execute(
+                    """
+                    INSERT INTO crm_contacts (
+                        company_id, name, phone, whatsapp, telegram, email, job_title, language
+                    )
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                    """,
+                    company_id,
+                    contact_name,
+                    phone,
+                    whatsapp,
+                    telegram,
+                    email,
+                    job_title,
+                    language,
+                )
+                deal_id = await conn.fetchval(
+                    """
+                    INSERT INTO crm_deals (company_id, owner_id, source, potential_amount)
+                    VALUES ($1, $2, $3, $4)
+                    RETURNING id
+                    """,
+                    company_id,
+                    owner_id,
+                    source,
+                    potential_amount,
+                )
+        deals = await self.list_crm_deals(owner_id=owner_id)
+        return next(deal for deal in deals if deal.id == deal_id)
+
+    async def list_crm_deals(
+        self,
+        *,
+        owner_id: UUID | None,
+        q: str | None = None,
+        stage: str | None = None,
+        category: str | None = None,
+        source: str | None = None,
+        package_id: UUID | None = None,
+        owner_email: str | None = None,
+        relation: str = "all",
+        next_on=None,
+    ) -> list[CrmDeal]:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        today = datetime.now(ZoneInfo("Asia/Bangkok")).date()
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT deal.id, company.name AS company_name, contact.name AS contact_name,
+                    deal.stage, owner.email AS owner_email, deal.payment_status, deal.currency,
+                    deal.regular_price, deal.discount, deal.final_price,
+                    deal.start_date, deal.end_date, deal.loss_reason,
+                    company.category, deal.source, contact.phone, contact.email,
+                    company.site, company.blurb AS description, company.instagram, company.address,
+                    contact.job_title, contact.language, company.advertiser_id,
+                    (
+                        SELECT MIN(task.due_at) FROM crm_tasks AS task
+                        WHERE task.deal_id = deal.id AND task.done_at IS NULL
+                    ) AS next_contact_at
+                FROM crm_deals AS deal
+                JOIN crm_companies AS company ON company.id = deal.company_id
+                JOIN crm_contacts AS contact ON contact.company_id = company.id
+                JOIN crm_users AS owner ON owner.id = deal.owner_id
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND ($2::text IS NULL OR company.name ILIKE '%' || $2 || '%'
+                       OR contact.name ILIKE '%' || $2 || '%'
+                       OR contact.phone ILIKE '%' || $2 || '%'
+                       OR contact.email ILIKE '%' || $2 || '%')
+                  AND ($3::text IS NULL OR deal.stage = $3)
+                  AND ($4::text IS NULL OR company.category ILIKE $4)
+                  AND ($5::text IS NULL OR deal.source ILIKE $5)
+                  AND ($6::uuid IS NULL OR deal.package_id = $6)
+                  AND ($7::text IS NULL OR owner.email = lower($7))
+                  AND ($8::date IS NULL OR (
+                        SELECT ((MIN(task.due_at) AT TIME ZONE 'Asia/Bangkok')::date)
+                        FROM crm_tasks AS task
+                        WHERE task.deal_id = deal.id AND task.done_at IS NULL
+                      ) = $8)
+                  AND (
+                    $9 = 'all'
+                    OR ($9 = 'active' AND deal.stage <> 'Отказ / Неактуально'
+                        AND (deal.end_date IS NULL OR deal.end_date >= $10))
+                    OR ($9 = 'finished' AND (
+                        deal.stage = 'Отказ / Неактуально'
+                        OR (deal.end_date IS NOT NULL AND deal.end_date < $10)
+                    ))
+                  )
+                ORDER BY deal.created_at, deal.id
+                """,
+                owner_id,
+                q,
+                stage,
+                category,
+                source,
+                package_id,
+                owner_email,
+                next_on,
+                relation,
+                today,
+            )
+        return [_crm_deal_from_row(row) for row in rows]
+
+    async def reassign_crm_deal(self, deal_id: UUID, *, owner_id: UUID) -> CrmDeal | None:
+        async with self._pool.acquire() as conn:
+            updated = await conn.fetchval(
+                "UPDATE crm_deals SET owner_id = $2 WHERE id = $1 RETURNING id",
+                deal_id,
+                owner_id,
+            )
+        if updated is None:
+            return None
+        deals = await self.list_crm_deals(owner_id=None)
+        return next(deal for deal in deals if deal.id == deal_id)
+
+    async def list_crm_packages(self) -> list[CrmPackage]:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT id, name, regular_price
+                FROM crm_packages
+                ORDER BY sort_order, name
+                """
+            )
+        return [
+            CrmPackage(id=row["id"], name=row["name"], regular_price=row["regular_price"])
+            for row in rows
+        ]
+
+    async def set_crm_package_price(self, package_id: UUID, *, regular_price: int) -> CrmPackage | None:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """
+                UPDATE crm_packages
+                SET regular_price = $2
+                WHERE id = $1
+                RETURNING id, name, regular_price
+                """,
+                package_id,
+                regular_price,
+            )
+        if row is None:
+            return None
+        return CrmPackage(id=row["id"], name=row["name"], regular_price=row["regular_price"])
+
+    async def get_crm_package(self, package_id: UUID) -> CrmPackage | None:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT id, name, regular_price FROM crm_packages WHERE id = $1",
+                package_id,
+            )
+        if row is None:
+            return None
+        return CrmPackage(id=row["id"], name=row["name"], regular_price=row["regular_price"])
+
+    async def mark_crm_deal_paid(
+        self,
+        deal_id: UUID,
+        *,
+        package_id: UUID,
+        regular_price: int | None,
+        discount: int,
+        final_price: int,
+        start_date,
+        end_date,
+    ) -> CrmDeal | None:
+        async with self._pool.acquire() as conn:
+            updated = await conn.fetchval(
+                """
+                UPDATE crm_deals
+                SET stage = 'Оплачено',
+                    payment_status = 'paid',
+                    currency = 'THB',
+                    package_id = $2,
+                    regular_price = $3,
+                    discount = $4,
+                    final_price = $5,
+                    start_date = $6,
+                    end_date = $7
+                WHERE id = $1
+                RETURNING id
+                """,
+                deal_id,
+                package_id,
+                regular_price,
+                discount,
+                final_price,
+                start_date,
+                end_date,
+            )
+            if updated is not None:
+                await conn.execute(
+                    "INSERT INTO crm_stage_events (deal_id, stage) VALUES ($1, 'Оплачено')",
+                    deal_id,
+                )
+                await conn.execute(
+                    "INSERT INTO crm_activities (deal_id, kind, body) VALUES ($1, 'status', 'Оплачено')",
+                    deal_id,
+                )
+        if updated is None:
+            return None
+        await self.sync_crm_renewal_task(deal_id, end_date)
+        deals = await self.list_crm_deals(owner_id=None)
+        return next(deal for deal in deals if deal.id == deal_id)
+
+    async def sync_crm_renewal_task(self, deal_id: UUID, end_date) -> None:
+        from datetime import datetime, time, timedelta
+        from zoneinfo import ZoneInfo
+
+        due_at = datetime.combine(
+            end_date - timedelta(days=30),
+            time.min,
+            tzinfo=ZoneInfo("Asia/Bangkok"),
+        )
+        async with self._pool.acquire() as conn:
+            existing = await conn.fetchrow(
+                """
+                SELECT id, done_at
+                FROM crm_tasks
+                WHERE deal_id = $1 AND kind = 'renewal'
+                ORDER BY created_at DESC
+                LIMIT 1
+                """,
+                deal_id,
+            )
+            if existing is None:
+                await conn.execute(
+                    """
+                    INSERT INTO crm_tasks (deal_id, title, due_at, kind)
+                    VALUES ($1, $2, $3, 'renewal')
+                    """,
+                    deal_id,
+                    "Связаться по поводу продления рекламы",
+                    due_at,
+                )
+            elif existing["done_at"] is None:
+                await conn.execute(
+                    "UPDATE crm_tasks SET due_at = $2 WHERE id = $1",
+                    existing["id"],
+                    due_at,
+                )
+
+    async def cancel_crm_renewal_task(self, deal_id: UUID) -> None:
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                """
+                UPDATE crm_tasks
+                SET done_at = now()
+                WHERE deal_id = $1 AND kind = 'renewal' AND done_at IS NULL
+                """,
+                deal_id,
+            )
+
+    async def list_open_crm_tasks(self, deal_id: UUID) -> list[dict]:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT id, title, due_at, kind
+                FROM crm_tasks
+                WHERE deal_id = $1 AND done_at IS NULL
+                ORDER BY due_at, id
+                """,
+                deal_id,
+            )
+        from zoneinfo import ZoneInfo
+
+        bangkok = ZoneInfo("Asia/Bangkok")
+        return [
+            {
+                "id": str(row["id"]),
+                "title": row["title"],
+                "due_at": row["due_at"].astimezone(bangkok).isoformat(),
+                "kind": row["kind"],
+            }
+            for row in rows
+        ]
+
+    async def add_crm_task(self, deal_id: UUID, *, title: str, due_at) -> UUID:
+        async with self._pool.acquire() as conn:
+            task_id = await conn.fetchval(
+                """
+                INSERT INTO crm_tasks (deal_id, title, due_at)
+                VALUES ($1, $2, $3)
+                RETURNING id
+                """,
+                deal_id,
+                title,
+                due_at,
+            )
+            await conn.execute(
+                "INSERT INTO crm_activities (deal_id, kind, body) VALUES ($1, 'task', $2)",
+                deal_id,
+                title,
+            )
+        return task_id
+
+    async def list_visible_crm_tasks(self, *, owner_id: UUID | None) -> list[dict]:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT task.id, task.deal_id, company.name AS company_name,
+                    task.title, task.due_at, task.kind
+                FROM crm_tasks AS task
+                JOIN crm_deals AS deal ON deal.id = task.deal_id
+                JOIN crm_companies AS company ON company.id = deal.company_id
+                WHERE task.done_at IS NULL
+                  AND ($1::uuid IS NULL OR deal.owner_id = $1)
+                ORDER BY task.due_at, task.id
+                """,
+                owner_id,
+            )
+        return [
+            {
+                "id": str(row["id"]),
+                "deal_id": str(row["deal_id"]),
+                "company_name": row["company_name"],
+                "title": row["title"],
+                "due_at": _bangkok_iso(row["due_at"]),
+                "kind": row["kind"],
+            }
+            for row in rows
+        ]
+
+    async def complete_crm_task(self, task_id: UUID, *, owner_id: UUID | None) -> bool:
+        async with self._pool.acquire() as conn:
+            updated = await conn.fetchval(
+                """
+                UPDATE crm_tasks AS task
+                SET done_at = now()
+                WHERE task.id = $1 AND task.done_at IS NULL
+                  AND EXISTS (
+                    SELECT 1 FROM crm_deals AS deal
+                    WHERE deal.id = task.deal_id
+                      AND ($2::uuid IS NULL OR deal.owner_id = $2)
+                  )
+                RETURNING task.id
+                """,
+                task_id,
+                owner_id,
+            )
+        return updated is not None
+
+    async def add_crm_activity(self, deal_id: UUID, *, kind: str, body: str) -> UUID:
+        async with self._pool.acquire() as conn:
+            return await conn.fetchval(
+                """
+                INSERT INTO crm_activities (deal_id, kind, body)
+                VALUES ($1, $2, $3)
+                RETURNING id
+                """,
+                deal_id,
+                kind,
+                body,
+            )
+
+    async def list_crm_activities(self, deal_id: UUID) -> list[dict]:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT id, kind, body, created_at
+                FROM crm_activities
+                WHERE deal_id = $1
+                ORDER BY created_at, id
+                """,
+                deal_id,
+            )
+        return [
+            {
+                "id": str(row["id"]),
+                "kind": row["kind"],
+                "body": row["body"],
+                "created_at": _bangkok_iso(row["created_at"]),
+            }
+            for row in rows
+        ]
+
+    async def list_crm_user_rows(self) -> list[dict]:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id, email, role FROM crm_users ORDER BY email"
+            )
+        return [{"id": str(row["id"]), "email": row["email"], "role": row["role"]} for row in rows]
+
+    async def crm_deal_has_open_task(self, deal_id: UUID) -> bool:
+        async with self._pool.acquire() as conn:
+            found = await conn.fetchval(
+                """
+                SELECT 1 FROM crm_tasks
+                WHERE deal_id = $1 AND done_at IS NULL
+                LIMIT 1
+                """,
+                deal_id,
+            )
+        return found is not None
+
+    async def set_crm_deal_potential(self, deal_id: UUID, amount: int) -> None:
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE crm_deals SET potential_amount = $2 WHERE id = $1",
+                deal_id,
+                amount,
+            )
+
+    async def crm_dashboard(self, *, owner_id: UUID | None) -> dict:
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+
+        now = datetime.now(ZoneInfo("Asia/Bangkok"))
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        if month_start.month == 12:
+            month_end = month_start.replace(year=month_start.year + 1, month=1)
+        else:
+            month_end = month_start.replace(month=month_start.month + 1)
+        today = now.date()
+        horizon = today + timedelta(days=30)
+        closed = ("Отказ / Неактуально", "Оплачено", "Активный рекламодатель")
+        async with self._pool.acquire() as conn:
+            new_leads = await conn.fetchval(
+                """
+                SELECT COUNT(*) FROM crm_deals AS deal
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND deal.created_at >= $2 AND deal.created_at < $3
+                """,
+                owner_id,
+                month_start,
+                month_end,
+            )
+            in_progress = await conn.fetchval(
+                """
+                SELECT COUNT(*) FROM crm_deals AS deal
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND deal.stage <> ALL($2::text[])
+                """,
+                owner_id,
+                list(closed),
+            )
+            proposals = await conn.fetchval(
+                """
+                SELECT COUNT(DISTINCT event.deal_id)
+                FROM crm_stage_events AS event
+                JOIN crm_deals AS deal ON deal.id = event.deal_id
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND event.stage = 'Отправлено предложение'
+                  AND event.created_at >= $2 AND event.created_at < $3
+                """,
+                owner_id,
+                month_start,
+                month_end,
+            )
+            sales = await conn.fetchval(
+                """
+                SELECT COUNT(DISTINCT event.deal_id)
+                FROM crm_stage_events AS event
+                JOIN crm_deals AS deal ON deal.id = event.deal_id
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND event.stage = 'Оплачено'
+                  AND event.created_at >= $2 AND event.created_at < $3
+                """,
+                owner_id,
+                month_start,
+                month_end,
+            )
+            revenue = await conn.fetchval(
+                """
+                SELECT COALESCE(SUM(deal.final_price), 0)
+                FROM crm_deals AS deal
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND deal.id IN (
+                    SELECT event.deal_id FROM crm_stage_events AS event
+                    WHERE event.stage = 'Оплачено'
+                      AND event.created_at >= $2 AND event.created_at < $3
+                  )
+                """,
+                owner_id,
+                month_start,
+                month_end,
+            )
+            active = await conn.fetchval(
+                """
+                SELECT COUNT(DISTINCT company.advertiser_id)
+                FROM crm_deals AS deal
+                JOIN crm_companies AS company ON company.id = deal.company_id
+                JOIN advertisers AS advertiser ON advertiser.id = company.advertiser_id
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND advertiser.is_active
+                """,
+                owner_id,
+            )
+            potential = await conn.fetchval(
+                """
+                SELECT COALESCE(SUM(deal.potential_amount), 0)
+                FROM crm_deals AS deal
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND deal.stage <> ALL($2::text[])
+                """,
+                owner_id,
+                list(closed),
+            )
+            renewals = await conn.fetchval(
+                """
+                SELECT COUNT(*) FROM crm_deals AS deal
+                WHERE ($1::uuid IS NULL OR deal.owner_id = $1)
+                  AND (deal.payment_status = 'paid' OR deal.stage = 'Активный рекламодатель')
+                  AND deal.end_date >= $2 AND deal.end_date <= $3
+                """,
+                owner_id,
+                today,
+                horizon,
+            )
+        sales_n = int(sales or 0)
+        leads_n = int(new_leads or 0)
+        revenue_n = int(revenue or 0)
+        return {
+            "new_leads": leads_n,
+            "in_progress": int(in_progress or 0),
+            "proposals": int(proposals or 0),
+            "sales": sales_n,
+            "revenue": revenue_n,
+            "average_check": None if sales_n == 0 else revenue_n // sales_n,
+            "conversion": None if leads_n == 0 else sales_n / leads_n,
+            "active_advertisers": int(active or 0),
+            "potential": int(potential or 0),
+            "expected_renewals": int(renewals or 0),
+        }
+
+    async def get_crm_deal_source(self, deal_id: UUID):
+        async with self._pool.acquire() as conn:
+            return await conn.fetchrow(
+                """
+                SELECT deal.id, deal.stage, owner.email AS owner_email,
+                    company.id AS company_id, company.name AS company_name,
+                    company.blurb, company.site, company.advertiser_id,
+                    contact.phone, contact.whatsapp, contact.telegram
+                FROM crm_deals AS deal
+                JOIN crm_companies AS company ON company.id = deal.company_id
+                JOIN crm_contacts AS contact ON contact.company_id = company.id
+                JOIN crm_users AS owner ON owner.id = deal.owner_id
+                WHERE deal.id = $1
+                """,
+                deal_id,
+            )
+
+    async def link_crm_company_advertiser(self, company_id: UUID, advertiser_id: UUID) -> None:
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE crm_companies SET advertiser_id = $2 WHERE id = $1",
+                company_id,
+                advertiser_id,
+            )
+
+    async def set_crm_deal_stage(
+        self, deal_id: UUID, stage: str, *, loss_reason: str | None = None
+    ) -> CrmDeal | None:
+        async with self._pool.acquire() as conn:
+            updated = await conn.fetchval(
+                """
+                UPDATE crm_deals
+                SET stage = $2, loss_reason = $3
+                WHERE id = $1
+                RETURNING id
+                """,
+                deal_id,
+                stage,
+                loss_reason,
+            )
+            if updated is not None:
+                await conn.execute(
+                    "INSERT INTO crm_stage_events (deal_id, stage) VALUES ($1, $2)",
+                    deal_id,
+                    stage,
+                )
+                await conn.execute(
+                    "INSERT INTO crm_activities (deal_id, kind, body) VALUES ($1, 'status', $2)",
+                    deal_id,
+                    stage,
+                )
+        if updated is None:
+            return None
+        deals = await self.list_crm_deals(owner_id=None)
+        return next(deal for deal in deals if deal.id == deal_id)
+
+    async def set_advertiser_active(self, advertiser_id: UUID, *, is_active: bool) -> None:
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE advertisers SET is_active = $2 WHERE id = $1",
+                advertiser_id,
+                is_active,
+            )
 
     async def start_conversation(
         self,

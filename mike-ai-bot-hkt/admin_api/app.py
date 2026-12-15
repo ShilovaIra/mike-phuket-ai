@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, field_validator, model_validator
 
 from admin_api.broadcasts import router as broadcasts_router
+from admin_api.crm import router as crm_router
 from admin_api.map import router as map_router
 from admin_api.deps import require_admin
 from admin_api.partner_logos import router as partner_logos_router
@@ -1014,4 +1015,5 @@ def create_app(
     app.include_router(partner_logos_router)
     app.include_router(place_photos_router)
     app.include_router(partner_dashboard_router)
+    app.include_router(crm_router)
     return app
