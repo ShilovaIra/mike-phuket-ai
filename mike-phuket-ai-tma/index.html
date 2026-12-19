@@ -815,7 +815,7 @@
       import { advertiserPage, advertiserProfile, directoryView, homeView, partnerOfferView, partnerPage, partnerProfile, placeView } from "./catalog.mjs?v=69";
       import { OPENER_TEXT, topicByHash, topicView } from "./categories.mjs";
       import { ESIM_TOPIC_ID, esimDestination, loadOffer, offerPlan, offerResult, openTrackedUrl, partnerHash } from "./esim.mjs";
-      import { emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, MAP_FILTERS, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
+      import { categoryFilters, emptyLine, externalUrl, filterAfter, keptSelection, locateAfter, mountMap, pinCard, pinsFor, readFix, selectionAfter } from "./map.mjs";
       import { canSend, failureView, homeAsk, loadThread, postMessage, postOpener, replyBubbles, threadView, waitingView } from "./chat.mjs";
       import { heartView, loadFavourites, openSession, savedScreen, setSaved, withoutFavourite } from "./favourites.mjs?v=67";
       import { descriptionParts } from "./description.mjs";
@@ -1967,6 +1967,7 @@
       var mapStarted = false;
       var mapInstance = null;
       var mapPins = [];
+      var mapCategories = [];
       var mapFilter = "all";
       var selectedPinId = null;
       var locate = { dot: null, banner: null, button: "ready" };
@@ -1982,6 +1983,23 @@
         mapEmpty.textContent = line || "";
       }
 
+      function renderFilterButtons() {
+        mapFilters.replaceChildren();
+        categoryFilters(mapCategories).forEach(function (filter) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "map-filter";
+          button.dataset.filter = filter.id;
+          button.textContent = filter.label;
+          button.addEventListener("click", function () {
+            mapFilter = filterAfter(mapFilter, filter.id);
+            applyMapFilter();
+          });
+          mapFilters.appendChild(button);
+        });
+        paintFilters();
+      }
+
       function applyMapFilter() {
         var visible = pinsFor(mapPins, mapFilter);
         selectedPinId = keptSelection(selectedPinId, visible);
@@ -1995,19 +2013,7 @@
         paintFilters();
       }
 
-      MAP_FILTERS.forEach(function (filter) {
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "map-filter";
-        button.dataset.filter = filter.id;
-        button.textContent = filter.label;
-        button.addEventListener("click", function () {
-          mapFilter = filterAfter(mapFilter, filter.id);
-          applyMapFilter();
-        });
-        mapFilters.appendChild(button);
-      });
-      paintFilters();
+      renderFilterButtons();
 
       mapCardPhoto.addEventListener("error", function () {
         if (!mapCardPhoto.src.endsWith("empty_picture_placeholder.jpg")) {
@@ -2144,6 +2150,8 @@
             }
             mapNote.hidden = true;
             mapPins = body.pins || [];
+            mapCategories = body.categories || [];
+            renderFilterButtons();
             return new Promise(function (resolve, reject) {
               requestAnimationFrame(function () {
                 mountMap({

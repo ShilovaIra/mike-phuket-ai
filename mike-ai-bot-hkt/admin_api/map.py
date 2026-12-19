@@ -8,15 +8,17 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from place_maps import open_place_maps
-from tma_map import list_map_pins, maps_browser_key
+from tma_map import list_map_categories, list_map_pins, maps_browser_key
 
 router = APIRouter()
 
 
 @router.get("/api/map")
 async def map_view(request: Request) -> dict:
-    pins = await list_map_pins(request.app.state.store, request.app.state.storage)
-    return {"key": maps_browser_key(), "pins": pins}
+    store = request.app.state.store
+    pins = await list_map_pins(store, request.app.state.storage)
+    categories = await list_map_categories(store)
+    return {"key": maps_browser_key(), "pins": pins, "categories": categories}
 
 
 @router.get("/api/places/{place_id}/maps")

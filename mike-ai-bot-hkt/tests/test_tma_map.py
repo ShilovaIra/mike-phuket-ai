@@ -8,7 +8,7 @@ from httpx import ASGITransport, AsyncClient
 from place_catalog import Place, PlaceAsset, PlaceCategory
 from tests.conftest import requires_db
 from tests.test_admin_api_places import KATA_MAPS, PROMTEP_MAPS, authed_client
-from tma_map import has_coordinates, list_map_pins, map_pin, maps_browser_key
+from tma_map import has_coordinates, list_map_categories, list_map_pins, map_category, map_pin, maps_browser_key
 
 
 @pytest.fixture(autouse=True)
@@ -74,6 +74,17 @@ def test_a_linked_place_pin_counts_through_our_redirect():
     place = _place(partner_id=uuid4())
     pin = map_pin(place, "Магазин", "https://cdn.example/office.jpg")
     assert pin["maps_url"] == f"/api/places/{place.id}/maps"
+
+
+def test_a_map_category_carries_slug_label_and_order():
+    category = PlaceCategory(
+        id=uuid4(), slug="beach", label="Пляж", sort_order=40
+    )
+    assert map_category(category) == {
+        "slug": "beach",
+        "label": "Пляж",
+        "sort_order": 40,
+    }
 
 
 def test_pin_carries_the_place_card_and_its_point():
@@ -153,6 +164,27 @@ async def test_a_listed_pin_carries_its_category_slug():
     assert pins[0]["category_slug"] == "beach"
 
 
+@pytest.mark.asyncio
+async def test_listed_map_categories_keep_store_order_and_labels():
+    beach = uuid4()
+    cafe = uuid4()
+    store = _Store(
+        [],
+        [
+            PlaceCategory(id=cafe, slug="cafe", label="Кафе", sort_order=10),
+            PlaceCategory(id=beach, slug="beach", label="Пляж", sort_order=40),
+        ],
+        {},
+    )
+
+    categories = await list_map_categories(store)
+
+    assert categories == [
+        {"slug": "cafe", "label": "Кафе", "sort_order": 10},
+        {"slug": "beach", "label": "Пляж", "sort_order": 40},
+    ]
+
+
 @requires_db
 @pytest.mark.asyncio
 async def test_public_map_lists_visible_places_and_the_browser_key(store, asset_storage, monkeypatch):
@@ -217,6 +249,28 @@ async def test_public_map_lists_visible_places_and_the_browser_key(store, asset_
         body = (await public.get("/api/map")).json()
 
     assert body["key"] == "browser-key"
+    assert [item["slug"] for item in body["categories"]] == [
+        "cafe",
+        "restaurant",
+        "bar",
+        "beach",
+        "shop",
+        "excursion",
+        "sight",
+        "exchange",
+        "vehicle",
+    ]
+    assert [item["label"] for item in body["categories"]] == [
+        "Кафе",
+        "Ресторан",
+        "Бар",
+        "Пляж",
+        "Магазин",
+        "Экскурсии",
+        "Достопримечательности",
+        "Обмен",
+        "Транспорт",
+    ]
     pins = {pin["name"]: pin for pin in body["pins"]}
     assert set(pins) == {"Якорная", "Анапа"}
     assert pins["Якорная"]["mike_recommends"] is True

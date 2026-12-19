@@ -91,30 +91,29 @@ export function usablePins(pins) {
   );
 }
 
-export const MAP_FILTERS = [
-  { id: "all", label: "Все" },
-  { id: "beaches", label: "Пляжи", slugs: ["beach"], empty: "Пока нет пляжей" },
-  {
-    id: "food",
-    label: "Еда",
-    slugs: ["cafe", "restaurant", "bar"],
-    empty: "Пока нет мест, где поесть",
-  },
-  { id: "excursions", label: "Экскурсии", slugs: ["excursion"], empty: "Пока нет мест" },
-  { id: "sights", label: "Достопримечательности", slugs: ["sight", "sights"], empty: "Пока нет мест" },
-  { id: "exchange", label: "Обмен", slugs: ["exchange"], empty: "Пока нет мест" },
-  { id: "vehicle", label: "Транспорт", slugs: ["vehicle"], empty: "Пока нет мест" },
-];
+export const ALL_FILTER = { id: "all", label: "Все" };
+export const EMPTY_CATEGORY = "Пока нет мест";
 
-function filterById(filterId) {
-  return MAP_FILTERS.find((filter) => filter.id === filterId) || null;
+function categoryOrder(a, b) {
+  const left = Number.isFinite(a.sort_order) ? a.sort_order : 0;
+  const right = Number.isFinite(b.sort_order) ? b.sort_order : 0;
+  if (left !== right) return left - right;
+  return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
+}
+
+export function categoryFilters(categories) {
+  const chips = (categories || [])
+    .filter((item) => item && String(item.slug || "").trim() && String(item.label || "").trim())
+    .slice()
+    .sort(categoryOrder)
+    .map((item) => ({ id: String(item.slug).trim(), label: String(item.label).trim() }));
+  return [ALL_FILTER, ...chips];
 }
 
 export function pinsFor(pins, filterId) {
   const usable = usablePins(pins);
-  const slugs = filterById(filterId)?.slugs;
-  if (!slugs) return usable;
-  return usable.filter((pin) => slugs.includes(pin.category_slug));
+  if (!filterId || filterId === "all") return usable;
+  return usable.filter((pin) => pin.category_slug === filterId);
 }
 
 export function filterAfter(current, tapped) {
@@ -128,8 +127,9 @@ export function keptSelection(selectedId, pins) {
 }
 
 export function emptyLine(filterId, pins) {
+  if (!filterId || filterId === "all") return null;
   if (pinsFor(pins, filterId).length > 0) return null;
-  return filterById(filterId)?.empty || null;
+  return EMPTY_CATEGORY;
 }
 
 export function markerOptions(pin) {

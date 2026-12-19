@@ -3,9 +3,10 @@ import { test } from "node:test";
 import {
   cameraFor,
   createPinButton,
+  categoryFilters,
   emptyLine,
+  EMPTY_CATEGORY,
   externalUrl,
-  MAP_FILTERS,
   filterAfter,
   keptSelection,
   locateAfter,
@@ -117,10 +118,18 @@ test("a pin without coordinates is left off the map", () => {
   assert.deepEqual(pins, [recommended]);
 });
 
-test("the map chips run from Все to Транспорт", () => {
+test("the map chips start with Все and then follow the stored categories", () => {
   assert.deepEqual(
-    MAP_FILTERS.map((filter) => filter.label),
-    ["Все", "Пляжи", "Еда", "Экскурсии", "Достопримечательности", "Обмен", "Транспорт"],
+    categoryFilters([
+      { slug: "beach", label: "Пляж", sort_order: 40 },
+      { slug: "cafe", label: "Кафе", sort_order: 10 },
+      { slug: "shop", label: "Магазин", sort_order: 50 },
+    ]).map((filter) => filter.label),
+    ["Все", "Кафе", "Пляж", "Магазин"],
+  );
+  assert.deepEqual(
+    categoryFilters([]).map((filter) => filter.id),
+    ["all"],
   );
 });
 
@@ -135,44 +144,35 @@ test("Все keeps every pin that has a point", () => {
   );
 });
 
-test("Пляжи keeps beaches and Еда keeps cafes, restaurants, and bars", () => {
+test("a category chip keeps only places with that stored slug", () => {
   const pins = [
     { name: "Якорная", latitude: 7.76, longitude: 98.3, category_slug: "beach" },
     { name: "Кафе", latitude: 7.77, longitude: 98.31, category_slug: "cafe" },
     { name: "Ресторан", latitude: 7.78, longitude: 98.32, category_slug: "restaurant" },
     { name: "Бар", latitude: 7.79, longitude: 98.33, category_slug: "bar" },
     { name: "Лавка", latitude: 7.8, longitude: 98.34, category_slug: "shop" },
+    { name: "Тур", latitude: 7.81, longitude: 98.35, category_slug: "excursion" },
+    { name: "Мыс", latitude: 7.82, longitude: 98.36, category_slug: "sight" },
+    { name: "Будда", latitude: 7.825, longitude: 98.365, category_slug: "sights" },
+    { name: "Обменник", latitude: 7.83, longitude: 98.37, category_slug: "exchange" },
+    { name: "Байк", latitude: 7.84, longitude: 98.38, category_slug: "vehicle" },
   ];
-  assert.deepEqual(
-    pinsFor(pins, "beaches").map((pin) => pin.name),
-    ["Якорная"],
-  );
-  assert.deepEqual(
-    pinsFor(pins, "food").map((pin) => pin.name),
-    ["Кафе", "Ресторан", "Бар"],
-  );
-});
-
-test("each new category keeps only its own places", () => {
-  const pins = [
-    { name: "Тур", latitude: 7.76, longitude: 98.3, category_slug: "excursion" },
-    { name: "Мыс", latitude: 7.77, longitude: 98.31, category_slug: "sight" },
-    { name: "Будда", latitude: 7.775, longitude: 98.315, category_slug: "sights" },
-    { name: "Обменник", latitude: 7.78, longitude: 98.32, category_slug: "exchange" },
-    { name: "Байк", latitude: 7.79, longitude: 98.33, category_slug: "vehicle" },
-    { name: "Лавка", latitude: 7.8, longitude: 98.34, category_slug: "shop" },
-  ];
-  assert.deepEqual(pinsFor(pins, "excursions").map((pin) => pin.name), ["Тур"]);
-  assert.deepEqual(pinsFor(pins, "sights").map((pin) => pin.name), ["Мыс", "Будда"]);
+  assert.deepEqual(pinsFor(pins, "beach").map((pin) => pin.name), ["Якорная"]);
+  assert.deepEqual(pinsFor(pins, "cafe").map((pin) => pin.name), ["Кафе"]);
+  assert.deepEqual(pinsFor(pins, "restaurant").map((pin) => pin.name), ["Ресторан"]);
+  assert.deepEqual(pinsFor(pins, "bar").map((pin) => pin.name), ["Бар"]);
+  assert.deepEqual(pinsFor(pins, "shop").map((pin) => pin.name), ["Лавка"]);
+  assert.deepEqual(pinsFor(pins, "excursion").map((pin) => pin.name), ["Тур"]);
+  assert.deepEqual(pinsFor(pins, "sight").map((pin) => pin.name), ["Мыс"]);
   assert.deepEqual(pinsFor(pins, "exchange").map((pin) => pin.name), ["Обменник"]);
   assert.deepEqual(pinsFor(pins, "vehicle").map((pin) => pin.name), ["Байк"]);
 });
 
 test("tapping the active chip returns to Все, and a hidden place card closes", () => {
-  assert.equal(filterAfter("all", "beaches"), "beaches");
-  assert.equal(filterAfter("beaches", "beaches"), "all");
-  assert.equal(filterAfter("beaches", "all"), "all");
-  assert.equal(filterAfter("beaches", "food"), "food");
+  assert.equal(filterAfter("all", "beach"), "beach");
+  assert.equal(filterAfter("beach", "beach"), "all");
+  assert.equal(filterAfter("beach", "all"), "all");
+  assert.equal(filterAfter("beach", "cafe"), "cafe");
 
   const visible = [{ id: "beach-1" }, { id: "cafe-1" }];
   assert.equal(keptSelection("beach-1", visible), "beach-1");
@@ -181,13 +181,10 @@ test("tapping the active chip returns to Все, and a hidden place card closes"
 
 test("an empty category returns its line, and a category with pins returns none", () => {
   const beach = [{ name: "Якорная", latitude: 7.76, longitude: 98.3, category_slug: "beach" }];
-  assert.equal(emptyLine("beaches", []), "Пока нет пляжей");
-  assert.equal(emptyLine("food", []), "Пока нет мест, где поесть");
-  assert.equal(emptyLine("excursions", []), "Пока нет мест");
-  assert.equal(emptyLine("sights", []), "Пока нет мест");
-  assert.equal(emptyLine("exchange", []), "Пока нет мест");
-  assert.equal(emptyLine("vehicle", []), "Пока нет мест");
-  assert.equal(emptyLine("beaches", beach), null);
+  assert.equal(emptyLine("beach", []), EMPTY_CATEGORY);
+  assert.equal(emptyLine("cafe", []), "Пока нет мест");
+  assert.equal(emptyLine("shop", []), "Пока нет мест");
+  assert.equal(emptyLine("beach", beach), null);
   assert.equal(emptyLine("all", []), null);
 });
 

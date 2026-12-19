@@ -10,7 +10,7 @@ import math
 import os
 from typing import Any
 
-from place_catalog import Place
+from place_catalog import Place, PlaceCategory
 from place_maps import tracked_maps_url
 
 PLACEHOLDER_COVER = "media/places/placeholder.jpg"
@@ -46,6 +46,18 @@ def map_pin(place: Place, category: str, photo_url: str, category_slug: str = ""
         "latitude": float(place.latitude),
         "longitude": float(place.longitude),
     }
+
+
+def map_category(category: PlaceCategory) -> dict:
+    return {
+        "slug": category.slug,
+        "label": category.label,
+        "sort_order": category.sort_order,
+    }
+
+
+async def list_map_categories(store: Any) -> list[dict]:
+    return [map_category(item) for item in await store.list_place_categories()]
 
 
 async def list_map_pins(store: Any, storage: Any | None) -> list[dict]:
