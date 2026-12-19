@@ -1,6 +1,29 @@
 export const PHUKET = { lat: 7.9519, lng: 98.3381 };
 
-export const PIN_RED = "#d23b3b";
+export const PIN_FALLBACK = "#3d5270";
+
+export const PIN_COLORS = {
+  cafe: "#2f9a5a",
+  restaurant: "#0c6b3c",
+  bar: "#084f2c",
+  beach: "#0c6e7c",
+  shop: "#8e315c",
+  excursion: "#1a5f9a",
+  sight: "#0f3f73",
+  exchange: "#7a4e00",
+  vehicle: "#4e3eae",
+};
+
+const PIN_EXTRAS = ["#1a56b8", "#8a4b12", "#0e7a45", "#6b3d8a", "#9a3d4a"];
+
+export function pinColor(slug) {
+  const key = String(slug || "").trim();
+  if (PIN_COLORS[key]) return PIN_COLORS[key];
+  if (!key) return PIN_FALLBACK;
+  let hash = 0;
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return PIN_EXTRAS[hash % PIN_EXTRAS.length];
+}
 
 const MAPS_SEARCH = "https://www.google.com/maps/search/?api=1&query=";
 
@@ -91,30 +114,29 @@ export function usablePins(pins) {
   );
 }
 
-export const MAP_FILTERS = [
-  { id: "all", label: "Все" },
-  { id: "beaches", label: "Пляжи", slugs: ["beach"], empty: "Пока нет пляжей" },
-  {
-    id: "food",
-    label: "Еда",
-    slugs: ["cafe", "restaurant", "bar"],
-    empty: "Пока нет мест, где поесть",
-  },
-  { id: "excursions", label: "Экскурсии", slugs: ["excursion"], empty: "Пока нет мест" },
-  { id: "sights", label: "Достопримечательности", slugs: ["sight", "sights"], empty: "Пока нет мест" },
-  { id: "exchange", label: "Обмен", slugs: ["exchange"], empty: "Пока нет мест" },
-  { id: "vehicle", label: "Транспорт", slugs: ["vehicle"], empty: "Пока нет мест" },
-];
+export const ALL_FILTER = { id: "all", label: "Все" };
+export const EMPTY_CATEGORY = "Пока нет мест";
 
-function filterById(filterId) {
-  return MAP_FILTERS.find((filter) => filter.id === filterId) || null;
+function categoryOrder(a, b) {
+  const left = Number.isFinite(a.sort_order) ? a.sort_order : 0;
+  const right = Number.isFinite(b.sort_order) ? b.sort_order : 0;
+  if (left !== right) return left - right;
+  return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
+}
+
+export function categoryFilters(categories) {
+  const chips = (categories || [])
+    .filter((item) => item && String(item.slug || "").trim() && String(item.label || "").trim())
+    .slice()
+    .sort(categoryOrder)
+    .map((item) => ({ id: String(item.slug).trim(), label: String(item.label).trim() }));
+  return [ALL_FILTER, ...chips];
 }
 
 export function pinsFor(pins, filterId) {
   const usable = usablePins(pins);
-  const slugs = filterById(filterId)?.slugs;
-  if (!slugs) return usable;
-  return usable.filter((pin) => slugs.includes(pin.category_slug));
+  if (!filterId || filterId === "all") return usable;
+  return usable.filter((pin) => pin.category_slug === filterId);
 }
 
 export function filterAfter(current, tapped) {
@@ -128,8 +150,9 @@ export function keptSelection(selectedId, pins) {
 }
 
 export function emptyLine(filterId, pins) {
+  if (!filterId || filterId === "all") return null;
   if (pinsFor(pins, filterId).length > 0) return null;
-  return filterById(filterId)?.empty || null;
+  return EMPTY_CATEGORY;
 }
 
 export function markerOptions(pin) {
@@ -138,7 +161,7 @@ export function markerOptions(pin) {
     title: recommended ? `${pin.name}. Майк рекомендует` : pin.name,
     zIndex: recommended ? 2 : 1,
     photoUrl: pin.photo_url || "",
-    color: PIN_RED,
+    color: pinColor(pin.category_slug),
     size: recommended ? 34 : 28,
   };
 }
@@ -199,6 +222,7 @@ export function createPinButton(documentRef, style, onPin) {
   button.className = "map-pin";
   button.style.zIndex = String(style.zIndex);
   button.style.width = `${style.size}px`;
+  button.style.setProperty("--pin", style.color || PIN_FALLBACK);
   button.setAttribute("aria-label", style.title);
   // Google's map stylesheet targets img, and Telegram then paints only the
   // red background. The photo has to be a background on a plain element.
