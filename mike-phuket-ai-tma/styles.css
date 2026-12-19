@@ -2384,10 +2384,10 @@ button {
   width: 100%;
   overflow: hidden;
   border-radius: 50%;
-  background-color: #d23b3b;
+  background-color: var(--pin, #3d5270);
   background-position: center;
   background-size: cover;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d23b3b;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--pin, #3d5270);
 }
 
 .map-pin.is-on .map-pin-photo {
@@ -2402,7 +2402,7 @@ button {
   margin: 2px auto 0;
   border-left: 6px solid transparent;
   border-right: 6px solid transparent;
-  border-top: 8px solid #d23b3b;
+  border-top: 8px solid var(--pin, #3d5270);
 }
 
 #map {

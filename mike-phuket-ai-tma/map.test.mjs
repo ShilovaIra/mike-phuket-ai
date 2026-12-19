@@ -14,7 +14,9 @@ import {
   markerOptions,
   PHUKET,
   pinCard,
-  PIN_RED,
+  PIN_COLORS,
+  PIN_FALLBACK,
+  pinColor,
   pinsFor,
   selectionAfter,
   usablePins,
@@ -26,6 +28,7 @@ const recommended = {
   longitude: 98.3055,
   mike_recommends: true,
   photo_url: "https://cdn.example/promthep.jpg",
+  category_slug: "beach",
 };
 
 const plain = {
@@ -34,6 +37,7 @@ const plain = {
   longitude: 98.298,
   mike_recommends: false,
   photo_url: "https://cdn.example/kata.jpg",
+  category_slug: "shop",
 };
 
 test("a maps link opens on the mini app origin when it is ours", () => {
@@ -188,11 +192,23 @@ test("an empty category returns its line, and a category with pins returns none"
   assert.equal(emptyLine("all", []), null);
 });
 
-test("every pin is red, with a round photo, and a recommendation stays larger", () => {
+test("each stored category has its own pin color, and a recommendation stays larger", () => {
+  const colors = Object.values(PIN_COLORS);
+  assert.equal(new Set(colors).size, colors.length);
+  assert.equal(pinColor("beach"), PIN_COLORS.beach);
+  assert.equal(pinColor("cafe"), PIN_COLORS.cafe);
+  assert.equal(pinColor("restaurant"), PIN_COLORS.restaurant);
+  assert.equal(pinColor("bar"), PIN_COLORS.bar);
+  assert.notEqual(pinColor("cafe"), pinColor("restaurant"));
+  assert.notEqual(pinColor("excursion"), pinColor("sight"));
+  assert.equal(pinColor(""), PIN_FALLBACK);
+  assert.equal(pinColor("viewpoint"), pinColor("viewpoint"));
+  assert.notEqual(pinColor("viewpoint"), PIN_FALLBACK);
+
   const strong = markerOptions(recommended);
   const quiet = markerOptions(plain);
-  assert.equal(strong.color, PIN_RED);
-  assert.equal(quiet.color, PIN_RED);
+  assert.equal(strong.color, PIN_COLORS.beach);
+  assert.equal(quiet.color, PIN_COLORS.shop);
   assert.equal(strong.photoUrl, "https://cdn.example/promthep.jpg");
   assert.equal(quiet.photoUrl, "https://cdn.example/kata.jpg");
   assert.ok(strong.size > quiet.size);
@@ -206,7 +222,11 @@ function fakeDocument() {
     tag,
     type: "",
     className: "",
-    style: {},
+    style: {
+      setProperty(name, value) {
+        this[name] = value;
+      },
+    },
     children: [],
     attrs: {},
     appendChild(child) {
@@ -226,6 +246,7 @@ test("a pin photo is a background, so the map's image rules cannot hide it", () 
   assert.equal(photo.tag, "span");
   assert.equal(photo.className, "map-pin-photo");
   assert.equal(photo.style.height, "34px");
+  assert.equal(button.style["--pin"], PIN_COLORS.beach);
   assert.equal(photo.style.backgroundImage, 'url("https://cdn.example/promthep.jpg")');
   assert.equal(
     button.children.some((child) => child.tag === "img"),

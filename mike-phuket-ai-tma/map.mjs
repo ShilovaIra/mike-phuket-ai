@@ -1,6 +1,29 @@
 export const PHUKET = { lat: 7.9519, lng: 98.3381 };
 
-export const PIN_RED = "#d23b3b";
+export const PIN_FALLBACK = "#3d5270";
+
+export const PIN_COLORS = {
+  cafe: "#2f9a5a",
+  restaurant: "#0c6b3c",
+  bar: "#084f2c",
+  beach: "#0c6e7c",
+  shop: "#8e315c",
+  excursion: "#1a5f9a",
+  sight: "#0f3f73",
+  exchange: "#7a4e00",
+  vehicle: "#4e3eae",
+};
+
+const PIN_EXTRAS = ["#1a56b8", "#8a4b12", "#0e7a45", "#6b3d8a", "#9a3d4a"];
+
+export function pinColor(slug) {
+  const key = String(slug || "").trim();
+  if (PIN_COLORS[key]) return PIN_COLORS[key];
+  if (!key) return PIN_FALLBACK;
+  let hash = 0;
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return PIN_EXTRAS[hash % PIN_EXTRAS.length];
+}
 
 const MAPS_SEARCH = "https://www.google.com/maps/search/?api=1&query=";
 
@@ -138,7 +161,7 @@ export function markerOptions(pin) {
     title: recommended ? `${pin.name}. Майк рекомендует` : pin.name,
     zIndex: recommended ? 2 : 1,
     photoUrl: pin.photo_url || "",
-    color: PIN_RED,
+    color: pinColor(pin.category_slug),
     size: recommended ? 34 : 28,
   };
 }
@@ -199,6 +222,7 @@ export function createPinButton(documentRef, style, onPin) {
   button.className = "map-pin";
   button.style.zIndex = String(style.zIndex);
   button.style.width = `${style.size}px`;
+  button.style.setProperty("--pin", style.color || PIN_FALLBACK);
   button.setAttribute("aria-label", style.title);
   // Google's map stylesheet targets img, and Telegram then paints only the
   // red background. The photo has to be a background on a plain element.
