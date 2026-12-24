@@ -30,7 +30,7 @@
       href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css?v=68" />
+    <link rel="stylesheet" href="./styles.css?v=69" />
   </head>
   <body>
     <a class="skip" href="#home">К экранам</a>
@@ -2009,7 +2009,7 @@
         } else {
           hideMapCard();
         }
-        if (mapInstance && mapInstance.showPins) mapInstance.showPins(visible);
+        if (mapInstance && mapInstance.showPins) mapInstance.showPins(visible, mapFilter);
         paintFilters();
       }
 
@@ -2158,11 +2158,12 @@
                   element: mapCanvas,
                   key: body.key,
                   pins: pinsFor(mapPins, mapFilter),
+                  filterId: mapFilter,
                   onPin: openPin,
                   onMap: clearMapCard,
                 }).then(function (map) {
                   mapInstance = map;
-                  map.showPins(pinsFor(mapPins, mapFilter));
+                  map.showPins(pinsFor(mapPins, mapFilter), mapFilter);
                   paintFilters();
                   map.addListener("idle", function () {
                     if (!locate.dot || !map.seesUser(locate.dot)) return;

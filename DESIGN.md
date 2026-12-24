@@ -267,7 +267,7 @@ Borders are a full 1px. No thick side stripe. The hero clips the photograph; the
 - **Ghost (admin):** 1px `rgba(190, 214, 255, 0.28)`, fill `rgba(255, 255, 255, 0.04)`, Lobby ink, weight 500. Hover fill `rgba(255, 255, 255, 0.09)`.
 - **Hover / Focus:** 180ms on color. Mini App focus is the two-ring shadow. No scale bounce.
 - **Category tiles:** eight on the home, four across, under the ask field. Surface fill, 1px Line, 16px radius, at least 88px tall. The icon is a 26px stroke in one topic hue; the label is Ink, 0.75rem, weight 600. Light hues are Beach `#0C6E7C`, Food `#0C6B3C`, Trip `#1A5F9A`, Exchange `#7A4E00`, Transport `#4E3EAE`, Property `#1A56B8`, eSIM `#8E315C`. Другое uses Ink Muted. Dark theme uses the matching lighter hues. No blur, no glow, no emoji.
-- **Map pins:** the ring and pointer use the place category hue. Beach `#0C6E7C`. Food shades are Cafe `#2F9A5A`, Restaurant `#0C6B3C`, Bar `#084F2C`. Trip shades are Excursion `#1A5F9A` and Sight `#0F3F73`. Shop `#8E315C`, Exchange `#7A4E00`, Transport `#4E3EAE`. A selected pin ring is Guide Blue.
+- **Map pins:** the ring and pointer use the place category hue. Beach `#0C6E7C`. Food shades are Cafe `#2F9A5A`, Restaurant `#0C6B3C`, Bar `#084F2C`. Trip shades are Excursion `#1A5F9A` and Sight `#0F3F73`. Shop `#8E315C`, Exchange `#7A4E00`, Transport `#4E3EAE`. A selected pin ring is Guide Blue. Overlapping pins collapse into a Guide Blue count circle; tapping it zooms in. **Все** frames Phuket, even when some places sit off the island. A category chip frames every place in that category.
 
 ### Chips
 - **Ask chips in chat:** Guide Blue fill, white type, pill, 36px, padding 0 12px, 0.8125rem, weight 600.

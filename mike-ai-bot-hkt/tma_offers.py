@@ -20,6 +20,10 @@ async def open_partner_offer(
 ) -> dict[str, str]:
     external_id = telegram_user_id(init_data, bot_token)
     user_id = await store.ensure_identity(TMA_CHANNEL, external_id, source="tma")
+    return await offer_for_user(store, user_id=user_id, partner_id=partner_id, public_base=public_base)
+
+
+async def offer_for_user(store: Any, *, user_id: UUID, partner_id: UUID, public_base: str) -> dict[str, str]:
     partner = next(
         (
             item

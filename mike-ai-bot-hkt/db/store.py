@@ -2791,3 +2791,76 @@ class SessionStore:
             source="unknown",
             first_source=first_source,
         )
+
+    async def create_guest_session(self, *, guest_id: str, token_hash: str) -> None:
+        async with self._pool.acquire() as conn:
+            async with conn.transaction():
+                await conn.execute(
+                    """
+                    INSERT INTO guest_sessions (guest_id, token_hash)
+                    VALUES ($1, $2)
+                    """,
+                    guest_id,
+                    token_hash,
+                )
+                await self._get_or_create_active(conn, "guest", guest_id)
+
+    async def mark_guest_lead_ready(self, guest_id: str) -> None:
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE guest_sessions SET lead_ready = TRUE WHERE guest_id = $1",
+                guest_id,
+            )
+
+    async def guest_lead_ready(self, guest_id: str) -> bool:
+        async with self._pool.acquire() as conn:
+            value = await conn.fetchval(
+                "SELECT lead_ready FROM guest_sessions WHERE guest_id = $1",
+                guest_id,
+            )
+            return bool(value)
+
+    async def guest_id_for_token_hash(self, token_hash: str) -> str | None:
+        async with self._pool.acquire() as conn:
+            return await conn.fetchval(
+                "SELECT guest_id FROM guest_sessions WHERE token_hash = $1",
+                token_hash,
+            )
+
+    async def get_thread_messages(
+        self,
+        channel: str,
+        external_id: str,
+        *,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        async with self._pool.acquire() as conn:
+            ctx = await self._fetch_active(conn, channel, external_id)
+            if ctx is None:
+                return []
+
+            rows = await conn.fetch(
+                """
+                SELECT role, content, metadata
+                FROM messages
+                WHERE conversation_id = $1
+                ORDER BY created_at DESC, id DESC
+                LIMIT $2
+                """,
+                ctx.conversation_id,
+                limit,
+            )
+            messages = []
+            for row in reversed(rows):
+                metadata = row["metadata"] or {}
+                if isinstance(metadata, str):
+                    metadata = json.loads(metadata)
+                item = {"role": row["role"], "content": row["content"]}
+                if metadata.get("kind"):
+                    item["kind"] = metadata["kind"]
+                if metadata.get("place_id"):
+                    item["place_id"] = metadata["place_id"]
+                if metadata.get("maps_url"):
+                    item["maps_url"] = metadata["maps_url"]
+                messages.append(item)
+            return messages

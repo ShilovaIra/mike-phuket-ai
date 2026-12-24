@@ -2405,6 +2405,27 @@ button {
   border-top: 8px solid var(--pin, #3d5270);
 }
 
+.map-cluster {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  font: 700 0.8125rem/1 var(--font);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue);
+  cursor: pointer;
+}
+
+.map-cluster:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue), 0 0 0 6px var(--canvas);
+}
+
 #map {
   position: relative;
 }

@@ -9,7 +9,7 @@ from uuid import UUID
 import asyncpg
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, EmailStr, field_validator, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from admin_api.broadcasts import router as broadcasts_router
 from admin_api.crm import router as crm_router
@@ -33,6 +33,21 @@ from maps_pin import follow_maps_redirect, resolve_maps_link
 from advertisers import contact_links
 from partners import PartnerType
 from place_maps import tracked_maps_url
+from guest_chat import (
+    GUEST_CHANNEL,
+    enforce_rate_limit,
+    guest_id_for_token,
+    InvalidGuestToken,
+    MikeUnavailable as GuestMikeUnavailable,
+    RateLimited as GuestRateLimited,
+    ReplyInFlight as GuestReplyInFlight,
+    LeadNotReady as GuestLeadNotReady,
+    create_session as guest_create_session,
+    save_catalog_turn as guest_save_catalog_turn,
+    send_llm as guest_send_llm,
+    submit_lead as guest_submit_lead,
+    thread as guest_thread,
+)
 from tma_chat import (
     InvalidInitData,
     MikeUnavailable,
@@ -43,13 +58,14 @@ from tma_chat import (
     open_topic as tma_open_topic,
     send as tma_send,
 )
+from property_requests import deliver_property_request, DeliveryUnavailable
 from tma_favourites import list_places as tma_favourite_places
 from tma_favourites import list_saved as tma_list_saved
 from tma_favourites import open_session as tma_open_session
 from tma_favourites import save_advertiser as tma_save_advertiser
 from tma_favourites import save_partner as tma_save_partner
 from tma_favourites import save_place as tma_save_place
-from tma_offers import open_partner_offer as tma_open_partner_offer
+from tma_offers import offer_for_user, open_partner_offer as tma_open_partner_offer
 from place_catalog import Place, PlaceAsset, PlaceCategory
 from storage import AssetStorage
 from topic_labels import labeled_topic_rows
@@ -124,6 +140,36 @@ class LoginResponse(BaseModel):
 
 class TmaMessageIn(BaseModel):
     text: str
+
+
+class GuestCatalogTurnIn(BaseModel):
+    question: str
+    text: str
+    place_id: Optional[str] = None
+
+
+class GuestLlmTurnIn(BaseModel):
+    text: str
+
+
+class GuestPropertyIn(BaseModel):
+    request_id: str = Field(min_length=10, max_length=80, pattern=r"^[a-zA-Z0-9-]+$")
+    intent: Literal["Арендовать", "Купить", "Задать вопрос"]
+    details: str = Field(max_length=650)
+    budget: str = Field(max_length=100)
+    contact: str = Field(max_length=40, pattern=r"^(@[A-Za-z][A-Za-z0-9_]{3,31}|[+]?[0-9 ()-]{7,24})$")
+    consent: Literal[True]
+
+    @field_validator("contact")
+    @classmethod
+    def validate_contact(cls, value: str) -> str:
+        if not value.startswith("@") and sum(c.isdigit() for c in value) < 7:
+            raise ValueError("invalid phone")
+        return value
+
+
+class GuestLeadIn(BaseModel):
+    contact: str
 
 
 class TmaOpenerIn(BaseModel):
@@ -781,6 +827,122 @@ def create_app(
         if not authorization or not authorization.startswith("tma "):
             raise HTTPException(status_code=401, detail="unauthorized")
         return authorization[4:].strip()
+
+    def _guest_token(authorization: Optional[str]) -> str:
+        if not authorization or not authorization.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="unauthorized")
+        token = authorization[7:].strip()
+        if not token:
+            raise HTTPException(status_code=401, detail="unauthorized")
+        return token
+
+    @app.post("/api/guest/session")
+    async def create_guest_session(request: Request) -> dict:
+        return await guest_create_session(_store(request))
+
+    @app.get("/api/guest/thread")
+    async def list_guest_thread(
+        request: Request,
+        authorization: Optional[str] = Header(default=None),
+    ) -> dict:
+        try:
+            messages = await guest_thread(
+                _store(request),
+                token=_guest_token(authorization),
+            )
+        except InvalidGuestToken:
+            raise HTTPException(status_code=401, detail="unauthorized") from None
+        return {"messages": messages}
+
+    @app.post("/api/guest/thread/catalog")
+    async def save_guest_catalog_turn(
+        request: Request,
+        body: GuestCatalogTurnIn,
+        authorization: Optional[str] = Header(default=None),
+    ) -> dict:
+        try:
+            await guest_save_catalog_turn(
+                _store(request),
+                token=_guest_token(authorization),
+                question=body.question,
+                text=body.text,
+                place_id=body.place_id,
+            )
+        except InvalidGuestToken:
+            raise HTTPException(status_code=401, detail="unauthorized") from None
+        return {"ok": True}
+
+    @app.post("/api/guest/thread/llm")
+    async def send_guest_llm_turn(
+        request: Request,
+        body: GuestLlmTurnIn,
+        authorization: Optional[str] = Header(default=None),
+    ) -> dict:
+        model = request.app.state.mike_model or default_mike_model
+        try:
+            return await guest_send_llm(
+                _store(request),
+                model,
+                token=_guest_token(authorization),
+                text=body.text,
+                client_ip=request.client.host if request.client else "unknown",
+            )
+        except InvalidGuestToken:
+            raise HTTPException(status_code=401, detail="unauthorized") from None
+        except GuestMikeUnavailable:
+            raise HTTPException(status_code=502, detail="mike unavailable") from None
+        except GuestReplyInFlight:
+            raise HTTPException(status_code=409, detail="reply in flight") from None
+        except GuestRateLimited:
+            raise HTTPException(status_code=429, detail="rate limited") from None
+
+    async def service_guest(request, authorization):
+        try:
+            return await guest_id_for_token(_store(request), _guest_token(authorization))
+        except InvalidGuestToken:
+            raise HTTPException(status_code=401, detail="unauthorized") from None
+
+    @app.post("/api/guest/partners/{partner_id}/offer")
+    async def guest_offer(request: Request, partner_id: UUID, authorization: Optional[str] = Header(default=None)):
+        guest_id = await service_guest(request, authorization)
+        store = _store(request)
+        user_id = await store.ensure_identity(GUEST_CHANNEL, guest_id, source="guest")
+        try:
+            return await offer_for_user(store, user_id=user_id, partner_id=partner_id,
+                                        public_base=os.environ.get("PARTNER_OFFER_BASE_URL", ""))
+        except KeyError:
+            raise HTTPException(status_code=404, detail="partner unavailable") from None
+
+    @app.post("/api/guest/property")
+    async def guest_property(request: Request, body: GuestPropertyIn, authorization: Optional[str] = Header(default=None)):
+        guest_id = await service_guest(request, authorization)
+        try:
+            enforce_rate_limit(guest_id=guest_id, client_ip=request.client.host if request.client else "unknown")
+            await deliver_property_request(_store(request).pool, guest_id, body)
+        except GuestRateLimited:
+            raise HTTPException(status_code=429, detail="rate limited") from None
+        except DeliveryUnavailable:
+            raise HTTPException(status_code=503, detail="delivery unconfirmed") from None
+        return {"sent": True}
+
+    @app.post("/api/guest/lead")
+    async def submit_guest_lead(
+        request: Request,
+        body: GuestLeadIn,
+        authorization: Optional[str] = Header(default=None),
+    ) -> dict:
+        try:
+            await guest_submit_lead(
+                _store(request),
+                token=_guest_token(authorization),
+                contact=body.contact,
+                notify=request.app.state.notify_lead,
+            )
+        except InvalidGuestToken:
+            raise HTTPException(status_code=401, detail="unauthorized") from None
+        except GuestLeadNotReady:
+            raise HTTPException(status_code=409, detail="lead not ready") from None
+        return {"ok": True}
 
     def _bot_token() -> str:
         return os.environ.get("TELEGRAM_BOT_TOKEN") or ""

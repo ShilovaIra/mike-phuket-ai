@@ -1,5 +1,14 @@
 export const PHUKET = { lat: 7.9519, lng: 98.3381 };
 
+export const PHUKET_AREA = {
+  south: 7.74,
+  north: 8.21,
+  west: 98.23,
+  east: 98.46,
+};
+
+export const CLUSTER_CELL = 48;
+
 export const PIN_FALLBACK = "#3d5270";
 
 export const PIN_COLORS = {
@@ -166,15 +175,20 @@ export function markerOptions(pin) {
   };
 }
 
-export function cameraFor(pins) {
+export function onPhuket(pin) {
+  return (
+    Number.isFinite(pin.latitude) &&
+    Number.isFinite(pin.longitude) &&
+    pin.latitude >= PHUKET_AREA.south &&
+    pin.latitude <= PHUKET_AREA.north &&
+    pin.longitude >= PHUKET_AREA.west &&
+    pin.longitude <= PHUKET_AREA.east
+  );
+}
+
+export function boundsFor(pins) {
   const usable = usablePins(pins);
-  if (usable.length === 0) return { center: PHUKET, zoom: 11 };
-  if (usable.length === 1) {
-    return {
-      center: { lat: usable[0].latitude, lng: usable[0].longitude },
-      zoom: 15,
-    };
-  }
+  if (usable.length === 0) return null;
   let north = -Infinity;
   let south = Infinity;
   let east = -Infinity;
@@ -185,7 +199,80 @@ export function cameraFor(pins) {
     east = Math.max(east, pin.longitude);
     west = Math.min(west, pin.longitude);
   }
-  return { bounds: { north, south, east, west } };
+  return { north, south, east, west };
+}
+
+function cameraFrom(pins) {
+  if (pins.length === 0) return { center: PHUKET, zoom: 11 };
+  if (pins.length === 1) {
+    return {
+      center: { lat: pins[0].latitude, lng: pins[0].longitude },
+      zoom: 15,
+    };
+  }
+  return { bounds: boundsFor(pins) };
+}
+
+export function cameraFor(pins, filterId = "all") {
+  const usable = usablePins(pins);
+  if (filterId && filterId !== "all") return cameraFrom(usable);
+  const island = usable.filter(onPhuket);
+  return cameraFrom(island.length ? island : usable);
+}
+
+export function worldPoint(latitude, longitude, zoom) {
+  const scale = 256 * 2 ** zoom;
+  const sin = Math.sin((latitude * Math.PI) / 180);
+  const clipped = Math.min(Math.max(sin, -0.9999), 0.9999);
+  return {
+    x: ((longitude + 180) / 360) * scale,
+    y: (0.5 - Math.log((1 + clipped) / (1 - clipped)) / (4 * Math.PI)) * scale,
+  };
+}
+
+export function clusterPins(pins, zoom, selectedId = null) {
+  const usable = usablePins(pins);
+  const level = Number.isFinite(zoom) ? zoom : 11;
+  const buckets = new Map();
+  for (const pin of usable) {
+    const point = worldPoint(pin.latitude, pin.longitude, level);
+    const key = `${Math.floor(point.x / CLUSTER_CELL)}:${Math.floor(point.y / CLUSTER_CELL)}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(pin);
+  }
+  const clustered = [];
+  for (const group of buckets.values()) {
+    const selected = selectedId ? group.find((pin) => pin.id === selectedId) : null;
+    if (selected && group.length > 1) {
+      clustered.push(clusterGroup([selected]));
+      clustered.push(clusterGroup(group.filter((pin) => pin.id !== selectedId)));
+      continue;
+    }
+    clustered.push(clusterGroup(group));
+  }
+  return clustered;
+}
+
+function clusterGroup(pins) {
+  const latitude = pins.reduce((sum, pin) => sum + pin.latitude, 0) / pins.length;
+  const longitude = pins.reduce((sum, pin) => sum + pin.longitude, 0) / pins.length;
+  return { pins, latitude, longitude, count: pins.length };
+}
+
+export function clusterLabel(count) {
+  const n = Math.max(0, Number(count) || 0);
+  const tens = n % 10;
+  const hundreds = n % 100;
+  let word = "мест";
+  if (tens === 1 && hundreds !== 11) word = "место";
+  else if (tens >= 2 && tens <= 4 && (hundreds < 12 || hundreds > 14)) word = "места";
+  return `${n} ${word}`;
+}
+
+export function clusterSize(count) {
+  if (count >= 25) return 52;
+  if (count >= 10) return 48;
+  return 44;
 }
 
 let loader = null;
@@ -235,6 +322,23 @@ export function createPinButton(documentRef, style, onPin) {
     event.preventDefault();
     event.stopPropagation();
     onPin();
+  });
+  return button;
+}
+
+export function createClusterButton(documentRef, group, onCluster) {
+  const button = documentRef.createElement("button");
+  const size = clusterSize(group.count);
+  button.type = "button";
+  button.className = "map-cluster";
+  button.style.width = `${size}px`;
+  button.style.height = `${size}px`;
+  button.setAttribute("aria-label", clusterLabel(group.count));
+  button.textContent = String(group.count);
+  button.addEventListener("click", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    onCluster();
   });
   return button;
 }
@@ -301,10 +405,45 @@ function placePin(api, map, pin, onPin, selection) {
   return overlay;
 }
 
-export async function mountMap({ element, key, pins, onPin, onMap, maps }) {
+function zoomToCluster(map, group) {
+  const bounds = boundsFor(group.pins);
+  if (!bounds) return;
+  const tight = bounds.north - bounds.south < 0.0008 && bounds.east - bounds.west < 0.0008;
+  if (tight) {
+    map.setCenter({ lat: group.latitude, lng: group.longitude });
+    map.setZoom(Math.min((map.getZoom() || 11) + 2, 18));
+    return;
+  }
+  map.fitBounds(bounds, 72);
+}
+
+function placeCluster(api, map, group) {
+  const overlay = new api.OverlayView();
+  overlay.onAdd = function () {
+    this.button = createClusterButton(document, group, () => zoomToCluster(map, group));
+    this.getPanes().overlayMouseTarget.appendChild(this.button);
+  };
+  overlay.draw = function () {
+    if (!this.button) return;
+    const projection = this.getProjection();
+    if (!projection) return;
+    const point = projection.fromLatLngToDivPixel(new api.LatLng(group.latitude, group.longitude));
+    if (!point) return;
+    this.button.style.left = `${point.x}px`;
+    this.button.style.top = `${point.y}px`;
+  };
+  overlay.onRemove = function () {
+    if (this.button) this.button.remove();
+    this.button = null;
+  };
+  overlay.setMap(map);
+  return overlay;
+}
+
+export async function mountMap({ element, key, pins, filterId = "all", onPin, onMap, maps }) {
   const api = maps || (await loadMaps(key));
   const { Map } = await api.importLibrary("maps");
-  const camera = cameraFor(pins);
+  const camera = cameraFor(pins, filterId);
   const map = new Map(element, {
     center: camera.center || PHUKET,
     zoom: camera.zoom || 11,
@@ -316,28 +455,43 @@ export async function mountMap({ element, key, pins, onPin, onMap, maps }) {
   if (camera.bounds) map.fitBounds(camera.bounds, 48);
   const selection = { id: null };
   const placed = [];
-  const frame = (next) => {
-    const cameraNext = cameraFor(next);
+  let current = usablePins(pins);
+  let currentFilter = filterId;
+  let drawnZoom = null;
+  const frame = (next, nextFilter = currentFilter) => {
+    currentFilter = nextFilter;
+    const cameraNext = cameraFor(next, currentFilter);
     if (cameraNext.bounds) map.fitBounds(cameraNext.bounds, 48);
     else {
       map.setCenter(cameraNext.center || PHUKET);
       map.setZoom(cameraNext.zoom || 11);
     }
   };
-  for (const pin of usablePins(pins)) placed.push(placePin(api, map, pin, onPin, selection));
-  map.showPins = (next) => {
+  const redraw = () => {
+    const zoom = map.getZoom() || 11;
+    drawnZoom = zoom;
     for (const overlay of placed) overlay.setMap(null);
     placed.length = 0;
-    for (const pin of usablePins(next)) placed.push(placePin(api, map, pin, onPin, selection));
-    frame(next);
+    for (const group of clusterPins(current, zoom, selection.id)) {
+      if (group.count === 1) placed.push(placePin(api, map, group.pins[0], onPin, selection));
+      else placed.push(placeCluster(api, map, group));
+    }
+  };
+  redraw();
+  map.showPins = (next, nextFilter = currentFilter) => {
+    current = usablePins(next);
+    frame(next, nextFilter);
+    redraw();
   };
   map.markPin = (id) => {
     selection.id = id;
-    for (const overlay of placed) {
-      if (!overlay.button) continue;
-      overlay.button.classList.toggle("is-on", overlay.pinId === id);
-    }
+    redraw();
   };
+  map.addListener("idle", () => {
+    const zoom = map.getZoom() || 11;
+    if (zoom === drawnZoom) return;
+    redraw();
+  });
   if (onMap) map.addListener("click", () => onMap());
   placeUserDot(api, map);
   return map;

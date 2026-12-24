@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   cameraFor,
+  clusterLabel,
+  clusterPins,
+  createClusterButton,
   createPinButton,
   categoryFilters,
   emptyLine,
@@ -12,6 +15,7 @@ import {
   locateAfter,
   readFix,
   markerOptions,
+  onPhuket,
   PHUKET,
   pinCard,
   PIN_COLORS,
@@ -229,6 +233,7 @@ function fakeDocument() {
     },
     children: [],
     attrs: {},
+    textContent: "",
     appendChild(child) {
       this.children.push(child);
     },
@@ -460,4 +465,85 @@ test("several pins frame the island, and none falls back to Phuket", () => {
   assert.equal(framed.bounds.south, 7.7622);
   assert.equal(framed.bounds.north, 7.8201);
   assert.deepEqual(cameraFor([]), { center: PHUKET, zoom: 11 });
+});
+
+test("an off-island place stays on the map, but the first view still frames Phuket", () => {
+  const khaoSok = {
+    id: "khao-sok",
+    name: "Као Сок",
+    latitude: 8.9777,
+    longitude: 98.6382,
+    category_slug: "sight",
+  };
+  assert.equal(onPhuket(recommended), true);
+  assert.equal(onPhuket(khaoSok), false);
+  const framed = cameraFor([recommended, plain, khaoSok]);
+  assert.equal(framed.bounds.south, 7.7622);
+  assert.equal(framed.bounds.north, 7.8201);
+  assert.equal(framed.bounds.east, 98.3055);
+  assert.deepEqual(
+    pinsFor([recommended, plain, khaoSok], "all").map((pin) => pin.name),
+    ["Якорная", "Анапа", "Као Сок"],
+  );
+});
+
+test("a category that sits only off the island still frames those places", () => {
+  const phiPhi = { name: "Пхи-Пхи", latitude: 7.7407, longitude: 98.7784 };
+  const jamesBond = { name: "Джеймс Бонд", latitude: 8.2745, longitude: 98.5012 };
+  const framed = cameraFor([phiPhi, jamesBond], "island");
+  assert.equal(framed.bounds.south, 7.7407);
+  assert.equal(framed.bounds.north, 8.2745);
+  assert.equal(framed.bounds.east, 98.7784);
+});
+
+test("an islands chip frames every island, including the ones beside Phuket", () => {
+  const coral = { name: "Коралловый", latitude: 7.7451619, longitude: 98.3756325 };
+  const phiPhi = { name: "Пхи-Пхи", latitude: 7.7407, longitude: 98.7784 };
+  const framed = cameraFor([coral, phiPhi], "island");
+  assert.equal(framed.bounds.west, 98.3756325);
+  assert.equal(framed.bounds.east, 98.7784);
+  const firstView = cameraFor([coral, phiPhi, recommended], "all");
+  assert.equal(firstView.bounds.east, 98.3756325);
+});
+
+test("nearby pins collapse into one cluster until the map is close", () => {
+  const kata = { id: "kata", name: "Ката", latitude: 7.8201, longitude: 98.298 };
+  const beside = { id: "beside", name: "Рядом", latitude: 7.8204, longitude: 98.2983 };
+  const north = { id: "north", name: "Север", latitude: 8.002, longitude: 98.302 };
+  const far = clusterPins([kata, beside, north], 11);
+  assert.equal(far.length, 2);
+  assert.equal(far.find((group) => group.count === 2).pins.map((pin) => pin.id).sort().join(","), "beside,kata");
+  assert.equal(clusterPins([kata, beside, north], 18).length, 3);
+  assert.equal(
+    clusterPins([kata, beside, north], 11)
+      .flatMap((group) => group.pins)
+      .map((pin) => pin.id)
+      .sort()
+      .join(","),
+    "beside,kata,north",
+  );
+});
+
+test("the selected pin stays visible when its neighbours are still clustered", () => {
+  const kata = { id: "kata", name: "Ката", latitude: 7.8201, longitude: 98.298 };
+  const beside = { id: "beside", name: "Рядом", latitude: 7.8204, longitude: 98.2983 };
+  const groups = clusterPins([kata, beside], 11, "kata");
+  assert.equal(groups.length, 2);
+  assert.equal(groups.find((group) => group.pins[0].id === "kata").count, 1);
+});
+
+test("a cluster button names the count in Russian", () => {
+  assert.equal(clusterLabel(1), "1 место");
+  assert.equal(clusterLabel(2), "2 места");
+  assert.equal(clusterLabel(5), "5 мест");
+  assert.equal(clusterLabel(21), "21 место");
+  const button = createClusterButton(
+    fakeDocument(),
+    { count: 12, latitude: 7.82, longitude: 98.3, pins: [] },
+    () => {},
+  );
+  assert.equal(button.className, "map-cluster");
+  assert.equal(button.textContent, "12");
+  assert.equal(button.attrs["aria-label"], "12 мест");
+  assert.equal(button.style.width, "48px");
 });
