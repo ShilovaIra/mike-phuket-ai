@@ -715,3 +715,10 @@ CREATE TABLE IF NOT EXISTS guest_sessions (
 
 ALTER TABLE guest_sessions
     ADD COLUMN IF NOT EXISTS lead_ready BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS guest_property_receipts (
+    guest_id TEXT NOT NULL REFERENCES guest_sessions(guest_id) ON DELETE CASCADE,
+    request_id TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (guest_id, request_id)
+);
