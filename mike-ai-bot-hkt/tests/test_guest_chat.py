@@ -126,6 +126,155 @@ async def test_llm_question_returns_reply_and_stores_both_sides(store):
     ]
 
 
+KATA_MAPS = "https://www.google.com/maps/search/?api=1&query=Kata+Beach+Phuket"
+KARON_MAPS = "https://www.google.com/maps/search/?api=1&query=Karon+Beach+Phuket"
+
+
+@requires_db
+@pytest.mark.asyncio
+async def test_maps_links_come_back_as_separate_messages_without_the_raw_url(store):
+    async def model(_messages):
+        return (
+            "Kata Beach, пляж для утреннего отдыха и кофе\n"
+            f"{KATA_MAPS}\n\n"
+            "Karon Beach, второй популярный пляж\n"
+            f"{KARON_MAPS}"
+        )
+
+    async with guest_client(store, model=model) as client:
+        token = (await client.post("/api/guest/session")).json()["token"]
+        sent = await client.post(
+            "/api/guest/thread/llm",
+            headers=guest_headers(token),
+            json={"text": "Какие пляжи выбрать утром?"},
+        )
+        thread = await client.get("/api/guest/thread", headers=guest_headers(token))
+
+    assert sent.status_code == 200
+    body = sent.json()
+    assert body["replies"] == [
+        "Kata Beach, пляж для утреннего отдыха и кофе",
+        "Karon Beach, второй популярный пляж",
+    ]
+    assert body["maps_urls"] == [KATA_MAPS, KARON_MAPS]
+    assistant = [message for message in thread.json()["messages"] if message["role"] == "assistant"]
+    assert [message["content"] for message in assistant] == body["replies"]
+    assert [message["maps_url"] for message in assistant] == [KATA_MAPS, KARON_MAPS]
+    assert KATA_MAPS not in "".join(body["replies"])
+    assert KARON_MAPS not in "".join(body["replies"])
+
+
+@requires_db
+@pytest.mark.asyncio
+async def test_an_opening_line_without_a_maps_link_stays_its_own_message(store):
+    async def model(_messages):
+        return (
+            "Утром можно выбрать один из этих пляжей.\n\n"
+            "Kata Beach, пляж для утреннего отдыха и кофе\n"
+            f"{KATA_MAPS}\n\n"
+            "Karon Beach, второй популярный пляж\n"
+            f"{KARON_MAPS}"
+        )
+
+    async with guest_client(store, model=model) as client:
+        token = (await client.post("/api/guest/session")).json()["token"]
+        sent = await client.post(
+            "/api/guest/thread/llm",
+            headers=guest_headers(token),
+            json={"text": "Какие пляжи выбрать утром?"},
+        )
+
+    assert sent.status_code == 200
+    body = sent.json()
+    assert body["replies"] == [
+        "Утром можно выбрать один из этих пляжей.",
+        "Kata Beach, пляж для утреннего отдыха и кофе",
+        "Karon Beach, второй популярный пляж",
+    ]
+    assert body["maps_urls"] == [None, KATA_MAPS, KARON_MAPS]
+
+
+@requires_db
+@pytest.mark.asyncio
+async def test_a_non_maps_link_stays_in_the_message_text(store):
+    partner = "https://example.com/kata-cafe"
+
+    async def model(_messages):
+        return (
+            "Kata Beach, пляж для утреннего отдыха и кофе\n"
+            f"{partner}\n"
+            f"{KATA_MAPS}\n\n"
+            "Karon Beach, второй популярный пляж\n"
+            f"{KARON_MAPS}"
+        )
+
+    async with guest_client(store, model=model) as client:
+        token = (await client.post("/api/guest/session")).json()["token"]
+        sent = await client.post(
+            "/api/guest/thread/llm",
+            headers=guest_headers(token),
+            json={"text": "Какие пляжи выбрать утром?"},
+        )
+
+    assert sent.status_code == 200
+    body = sent.json()
+    assert partner in body["replies"][0]
+    assert KATA_MAPS not in body["replies"][0]
+    assert body["maps_urls"] == [KATA_MAPS, KARON_MAPS]
+
+
+@requires_db
+@pytest.mark.asyncio
+async def test_a_maps_url_alone_keeps_the_link_and_drops_the_text(store):
+    async def model(_messages):
+        return KATA_MAPS
+
+    async with guest_client(store, model=model) as client:
+        token = (await client.post("/api/guest/session")).json()["token"]
+        sent = await client.post(
+            "/api/guest/thread/llm",
+            headers=guest_headers(token),
+            json={"text": "Дай ссылку на Кату"},
+        )
+        thread = await client.get("/api/guest/thread", headers=guest_headers(token))
+
+    assert sent.status_code == 200
+    body = sent.json()
+    assert body["replies"] == [""]
+    assert body["maps_urls"] == [KATA_MAPS]
+    assistant = [message for message in thread.json()["messages"] if message["role"] == "assistant"]
+    assert assistant == [
+        {"role": "assistant", "content": "", "kind": "llm", "maps_url": KATA_MAPS}
+    ]
+
+
+@requires_db
+@pytest.mark.asyncio
+async def test_one_maps_link_keeps_the_opening_line_separate(store):
+    async def model(_messages):
+        return (
+            "Вот место на утро.\n\n"
+            "Kata Beach, пляж для утреннего отдыха и кофе\n"
+            f"{KATA_MAPS}"
+        )
+
+    async with guest_client(store, model=model) as client:
+        token = (await client.post("/api/guest/session")).json()["token"]
+        sent = await client.post(
+            "/api/guest/thread/llm",
+            headers=guest_headers(token),
+            json={"text": "Куда утром?"},
+        )
+
+    assert sent.status_code == 200
+    body = sent.json()
+    assert body["replies"] == [
+        "Вот место на утро.",
+        "Kata Beach, пляж для утреннего отдыха и кофе",
+    ]
+    assert body["maps_urls"] == [None, KATA_MAPS]
+
+
 @requires_db
 @pytest.mark.asyncio
 async def test_model_failure_saves_nothing(store):

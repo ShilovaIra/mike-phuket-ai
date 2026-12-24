@@ -2860,5 +2860,7 @@ class SessionStore:
                     item["kind"] = metadata["kind"]
                 if metadata.get("place_id"):
                     item["place_id"] = metadata["place_id"]
+                if metadata.get("maps_url"):
+                    item["maps_url"] = metadata["maps_url"]
                 messages.append(item)
             return messages

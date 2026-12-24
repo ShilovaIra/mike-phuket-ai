@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import secrets
 import time
 from collections import defaultdict, deque
@@ -37,6 +38,42 @@ _inflight: set[str] = set()
 _session_hits: dict[str, deque[float]] = defaultdict(deque)
 _ip_hits: dict[str, deque[float]] = defaultdict(deque)
 _RATE_WINDOW_SECONDS = 3600
+_MAPS_URL = re.compile(r"https?://\S*google\.com/maps/\S+")
+
+
+def _opening_without_maps(answer: str) -> str:
+    text = answer.strip()
+    index = text.find("google.com/maps")
+    if index == -1:
+        return ""
+    cut = text[:index].rfind("\n\n")
+    if cut == -1:
+        return ""
+    return text[:cut].strip()
+
+
+def guest_reply_messages(answer: str) -> list[dict[str, str | None]]:
+    from place_messages import place_messages
+
+    messages = []
+    opening = _opening_without_maps(answer)
+    if opening:
+        messages.append({"text": opening, "maps_url": None})
+    for outgoing in place_messages(answer):
+        source = outgoing.text.strip()
+        if opening and source.startswith(opening):
+            source = source[len(opening) :].strip()
+        if not source:
+            continue
+        match = _MAPS_URL.search(source)
+        if not match:
+            messages.append({"text": source, "maps_url": None})
+            continue
+        text = _MAPS_URL.sub("", source)
+        text = re.sub(r"[ \t]+\n", "\n", text)
+        text = re.sub(r"\n{3,}", "\n\n", text).strip()
+        messages.append({"text": text, "maps_url": match.group(0)})
+    return messages
 
 
 def _limit(name: str, default: int) -> int:
@@ -131,7 +168,6 @@ async def send_llm(
     from bot import system_prompt
     from knowledge_base import format_for_prompt
     from maps_links import sanitize_map_links
-    from place_messages import place_messages
     from tma_chat import ensure_place_search
 
     guest_id = await guest_id_for_token(store, token)
@@ -154,7 +190,7 @@ async def send_llm(
 
         lead_ready = "ЗАЯВКА_ГОТОВА" in answer
         reply = sanitize_map_links(answer.replace("ЗАЯВКА_ГОТОВА", "").strip())
-        outgoing = place_messages(reply)
+        outgoing = guest_reply_messages(reply)
         await store.append_message(
             GUEST_CHANNEL,
             guest_id,
@@ -163,18 +199,28 @@ async def send_llm(
             metadata={"kind": "llm"},
         )
         replies = []
+        maps_urls = []
         for message in outgoing:
+            metadata: dict[str, Any] = {"kind": "llm"}
+            if message["maps_url"]:
+                metadata["maps_url"] = message["maps_url"]
             await store.append_message(
                 GUEST_CHANNEL,
                 guest_id,
                 role="assistant",
-                content=message.text,
-                metadata={"kind": "llm"},
+                content=message["text"] or "",
+                metadata=metadata,
             )
-            replies.append(message.text)
+            replies.append(message["text"] or "")
+            maps_urls.append(message["maps_url"])
         if lead_ready:
             await store.mark_guest_lead_ready(guest_id)
-        return {"replies": replies, "places": [], "lead_ready": lead_ready}
+        return {
+            "replies": replies,
+            "maps_urls": maps_urls,
+            "places": [],
+            "lead_ready": lead_ready,
+        }
     finally:
         _inflight.discard(guest_id)
 
