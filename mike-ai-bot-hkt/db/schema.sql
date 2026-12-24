@@ -705,3 +705,13 @@ CREATE TABLE IF NOT EXISTS place_map_opens (
 
 CREATE INDEX IF NOT EXISTS place_map_opens_partner
     ON place_map_opens (partner_id);
+
+CREATE TABLE IF NOT EXISTS guest_sessions (
+    guest_id TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    lead_ready BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE guest_sessions
+    ADD COLUMN IF NOT EXISTS lead_ready BOOLEAN NOT NULL DEFAULT FALSE;

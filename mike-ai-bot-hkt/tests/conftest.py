@@ -42,6 +42,7 @@ TRUNCATE TABLE
     conversations,
     identities,
     users,
+    guest_sessions,
     partner_referral_clicks,
     partner_views,
     place_map_opens,
