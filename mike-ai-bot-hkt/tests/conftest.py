@@ -119,6 +119,12 @@ async def store() -> SessionStore:
                 IF to_regclass('public.knowledge_base') IS NOT NULL THEN
                     DELETE FROM knowledge_base;
                 END IF;
+                IF to_regclass('public.collection_places') IS NOT NULL THEN
+                    DELETE FROM collection_places;
+                END IF;
+                IF to_regclass('public.collections') IS NOT NULL THEN
+                    DELETE FROM collections;
+                END IF;
                 IF to_regclass('public.places') IS NOT NULL THEN
                     DELETE FROM place_assets;
                     DELETE FROM places;

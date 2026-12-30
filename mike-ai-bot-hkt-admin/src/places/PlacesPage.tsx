@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PlaceCategoryFormModal } from '../place-categories/PlaceCategoryFormModal'
 import { placeCategoriesApi, type PlaceCategory } from '../place-categories/placeCategoriesApi'
+import { CollectionFormModal } from '../collections/CollectionFormModal'
+import { CollectionPreview } from '../collections/CollectionPreview'
+import { CollectionsPanel } from '../collections/CollectionsPanel'
+import {
+  collectionsApi,
+  type Collection,
+  type CollectionStatus,
+} from '../collections/collectionsApi'
 import placeholder from '../assets/placeholders/empty_picture_placeholder.jpg'
 import { Icon } from '../shell/icons'
 import { PlaceFormModal } from './PlaceFormModal'
@@ -68,29 +76,44 @@ function Pager({
 
 export function PlacesPage() {
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'categories' ? 'categories' : 'places'
+  const tab =
+    params.get('tab') === 'categories'
+      ? 'categories'
+      : params.get('tab') === 'collections'
+        ? 'collections'
+        : 'places'
   const [places, setPlaces] = useState<Place[] | null>(null)
   const [categories, setCategories] = useState<PlaceCategory[] | null>(null)
+  const [collections, setCollections] = useState<Collection[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [placeQuery, setPlaceQuery] = useState('')
   const [categoryQuery, setCategoryQuery] = useState('')
+  const [collectionQuery, setCollectionQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [collectionStatusFilter, setCollectionStatusFilter] = useState('')
+  const [featuredFilter, setFeaturedFilter] = useState('')
   const [placePage, setPlacePage] = useState(0)
   const [categoryPage, setCategoryPage] = useState(0)
+  const [collectionPage, setCollectionPage] = useState(0)
   const [creatingPlace, setCreatingPlace] = useState(false)
   const [editingPlace, setEditingPlace] = useState<Place | null>(null)
   const [creatingCategory, setCreatingCategory] = useState(false)
   const [editingCategory, setEditingCategory] = useState<PlaceCategory | null>(null)
+  const [creatingCollection, setCreatingCollection] = useState(false)
+  const [editingCollection, setEditingCollection] = useState<Collection | null>(null)
+  const [previewCollection, setPreviewCollection] = useState<Collection | null>(null)
 
   async function reload() {
-    const [loadedPlaces, loadedCategories] = await Promise.all([
+    const [loadedPlaces, loadedCategories, loadedCollections] = await Promise.all([
       placesApi.list(),
       placeCategoriesApi.list(),
+      collectionsApi.list(),
     ])
     setPlaces(loadedPlaces)
     setCategories(loadedCategories)
-    return { places: loadedPlaces, categories: loadedCategories }
+    setCollections(loadedCollections)
+    return { places: loadedPlaces, categories: loadedCategories, collections: loadedCollections }
   }
 
   useEffect(() => {
@@ -136,8 +159,28 @@ export function PlacesPage() {
     safeCategoryPage * PAGE_SIZE + PAGE_SIZE,
   )
 
-  function openTab(next: 'places' | 'categories') {
-    setParams(next === 'categories' ? { tab: 'categories' } : {}, { replace: false })
+  function openTab(next: 'places' | 'categories' | 'collections') {
+    setParams(next === 'places' ? {} : { tab: next }, { replace: false })
+  }
+
+  async function changeCollectionStatus(collection: Collection, status: CollectionStatus) {
+    if (status === 'archived' && !window.confirm('Отправить подборку в архив?')) return
+    try {
+      await collectionsApi.update(collection.id, { status })
+      await reload()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось изменить статус подборки')
+    }
+  }
+
+  async function removeCollection(collection: Collection) {
+    if (!window.confirm('Удалить черновик подборки?')) return
+    try {
+      await collectionsApi.remove(collection.id)
+      await reload()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось удалить подборку')
+    }
   }
 
   async function removeCategory(slug: string) {
@@ -149,14 +192,14 @@ export function PlacesPage() {
     }
   }
 
-  const loaded = places !== null && categories !== null
+  const loaded = places !== null && categories !== null && collections !== null
 
   return (
     <main className="roster">
       <div className="roster-head">
         <div>
           <h1>Места</h1>
-          <p>Управляйте местами и категориями, которые отображаются в системе</p>
+          <p>Управляйте местами, категориями и подборками, которые отображаются в системе</p>
         </div>
         {tab === 'places' ? (
           <button
@@ -167,7 +210,7 @@ export function PlacesPage() {
             <Icon name="plus" size={16} />
             Добавить место
           </button>
-        ) : (
+        ) : tab === 'categories' ? (
           <button
             type="button"
             className="ice-button roster-add"
@@ -175,6 +218,15 @@ export function PlacesPage() {
           >
             <Icon name="plus" size={16} />
             Добавить категорию
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="ice-button roster-add"
+            onClick={() => setCreatingCollection(true)}
+          >
+            <Icon name="plus" size={16} />
+            Создать подборку
           </button>
         )}
       </div>
@@ -200,16 +252,35 @@ export function PlacesPage() {
           <Icon name="layers" size={16} />
           Категории
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'collections'}
+          className={`place-tab${tab === 'collections' ? ' is-active' : ''}`}
+          onClick={() => openTab('collections')}
+        >
+          <Icon name="book" size={16} />
+          Подборки
+        </button>
       </div>
 
-      <section className="glass-pane roster-card" aria-label={tab === 'places' ? 'Список мест' : 'Список категорий'}>
+      <section
+        className="glass-pane roster-card"
+        aria-label={
+          tab === 'places'
+            ? 'Список мест'
+            : tab === 'categories'
+              ? 'Список категорий'
+              : 'Список подборок'
+        }
+      >
         {error ? (
           <p className="form-error" role="alert">
             {error}
           </p>
         ) : null}
 
-        {tab === 'places' ? (
+        {tab === 'collections' ? null : tab === 'places' ? (
           <div className="roster-tools">
             <label className="roster-search">
               <Icon name="search" size={16} />
@@ -284,6 +355,31 @@ export function PlacesPage() {
           error ? null : (
             <p className="roster-status">Загрузка…</p>
           )
+        ) : tab === 'collections' ? (
+          <CollectionsPanel
+            collections={collections ?? []}
+            query={collectionQuery}
+            statusFilter={collectionStatusFilter}
+            featuredFilter={featuredFilter}
+            page={collectionPage}
+            onQuery={(value) => {
+              setCollectionQuery(value)
+              setCollectionPage(0)
+            }}
+            onStatusFilter={(value) => {
+              setCollectionStatusFilter(value)
+              setCollectionPage(0)
+            }}
+            onFeaturedFilter={(value) => {
+              setFeaturedFilter(value)
+              setCollectionPage(0)
+            }}
+            onPage={setCollectionPage}
+            onEdit={setEditingCollection}
+            onPreview={setPreviewCollection}
+            onStatus={(collection, status) => void changeCollectionStatus(collection, status)}
+            onDelete={(collection) => void removeCollection(collection)}
+          />
         ) : tab === 'places' ? (
           <>
             <div className="roster-scroll">
@@ -474,6 +570,37 @@ export function PlacesPage() {
             setEditingCategory(null)
             void reload()
           }}
+        />
+      ) : null}
+      {creatingCollection ? (
+        <CollectionFormModal
+          onClose={() => setCreatingCollection(false)}
+          onSaved={() => {
+            setCreatingCollection(false)
+            setCollectionQuery('')
+            setCollectionStatusFilter('')
+            setFeaturedFilter('')
+            void reload().then((next) => {
+              setCollectionPage(Math.max(0, Math.ceil(next.collections.length / PAGE_SIZE) - 1))
+            })
+          }}
+        />
+      ) : null}
+      {editingCollection ? (
+        <CollectionFormModal
+          collection={editingCollection}
+          onClose={() => setEditingCollection(null)}
+          onSaved={() => {
+            setEditingCollection(null)
+            void reload()
+          }}
+        />
+      ) : null}
+      {previewCollection ? (
+        <CollectionPreview
+          collection={previewCollection}
+          places={places ?? []}
+          onClose={() => setPreviewCollection(null)}
         />
       ) : null}
     </main>

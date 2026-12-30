@@ -722,3 +722,33 @@ CREATE TABLE IF NOT EXISTS guest_property_receipts (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (guest_id, request_id)
 );
+
+CREATE TABLE IF NOT EXISTS collections (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    cover_path TEXT,
+    status TEXT NOT NULL DEFAULT 'draft'
+        CHECK (status IN ('draft', 'published', 'archived')),
+    is_featured BOOLEAN NOT NULL DEFAULT false,
+    interests TEXT[] NOT NULL DEFAULT '{}',
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS collections_status_sort
+    ON collections (status, sort_order, id);
+
+CREATE TABLE IF NOT EXISTS collection_places (
+    collection_id UUID NOT NULL REFERENCES collections (id) ON DELETE CASCADE,
+    place_id UUID NOT NULL REFERENCES places (id) ON DELETE RESTRICT,
+    sort_order INTEGER NOT NULL,
+    PRIMARY KEY (collection_id, place_id)
+);
+
+CREATE INDEX IF NOT EXISTS collection_places_place
+    ON collection_places (place_id);
+
+CREATE INDEX IF NOT EXISTS collection_places_collection_sort
+    ON collection_places (collection_id, sort_order);

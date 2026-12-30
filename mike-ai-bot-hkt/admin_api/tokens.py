@@ -70,3 +70,28 @@ def decode_logo_upload_token(token: str) -> str:
     if not key.startswith("tmp/"):
         raise jwt.InvalidTokenError("not a staged upload")
     return key
+
+
+_COLLECTION_UPLOAD_PURPOSE = "collection_cover_upload"
+
+
+def create_collection_upload_token(*, key: str) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "purpose": _COLLECTION_UPLOAD_PURPOSE,
+        "key": key,
+        "iat": now,
+        "exp": now + timedelta(hours=LOGO_UPLOAD_TTL_HOURS),
+    }
+    return jwt.encode(payload, jwt_secret(), algorithm="HS256")
+
+
+def decode_collection_upload_token(token: str) -> str:
+    """Return the staged tmp/ key, or raise jwt.PyJWTError."""
+    payload = jwt.decode(token, jwt_secret(), algorithms=["HS256"])
+    key = payload.get("key")
+    if payload.get("purpose") != _COLLECTION_UPLOAD_PURPOSE or not isinstance(key, str):
+        raise jwt.InvalidTokenError("not a collection upload token")
+    if not key.startswith("tmp/"):
+        raise jwt.InvalidTokenError("not a staged upload")
+    return key
