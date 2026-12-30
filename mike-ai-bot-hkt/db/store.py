@@ -12,6 +12,7 @@ from db.migrate import apply_schema_pool
 from knowledge_base import KnowledgeBaseEntry
 from advertisers import Advertiser
 from partners import Partner, PartnerType
+from editorial_collections import Collection
 from place_catalog import Place, PlaceAsset, PlaceCategory
 
 PARTNER_FOLLOW_UP_DELAY = timedelta(hours=24)
@@ -310,10 +311,42 @@ def _place_from_row(row: asyncpg.Record) -> Place:
     )
 
 
+_COLLECTION_COLUMNS = """
+    collection.id, collection.title, collection.description, collection.cover_path,
+    collection.status, collection.is_featured, collection.interests,
+    collection.sort_order, collection.created_at, collection.updated_at,
+    COALESCE(
+        (
+            SELECT array_agg(item.place_id ORDER BY item.sort_order, item.place_id)
+            FROM collection_places AS item
+            WHERE item.collection_id = collection.id
+        ),
+        '{}'::uuid[]
+    ) AS place_ids
+"""
+
+
 _PLACE_COLUMNS = """
     id, name, category_id, partner_id, advertiser_id, google_place_id,
     latitude, longitude, blurb, is_active, maps_url, mike_recommends
 """
+
+
+def _collection_from_row(row: asyncpg.Record) -> Collection:
+    interests = row["interests"] or []
+    return Collection(
+        id=row["id"],
+        title=row["title"],
+        description=row["description"],
+        cover_path=row["cover_path"],
+        status=row["status"],
+        is_featured=row["is_featured"],
+        interests=tuple(interests),
+        sort_order=row["sort_order"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+        place_ids=tuple(row["place_ids"] or ()),
+    )
 
 
 def _place_category_from_row(row: asyncpg.Record) -> PlaceCategory:
@@ -2864,3 +2897,157 @@ class SessionStore:
                     item["maps_url"] = metadata["maps_url"]
                 messages.append(item)
             return messages
+
+    async def create_collection(
+        self,
+        *,
+        title: str = "",
+        description: str = "",
+        status: str = "draft",
+        is_featured: bool = False,
+        interests: list[str] | None = None,
+        sort_order: int = 0,
+        place_ids: list[UUID] | None = None,
+    ) -> Collection:
+        async with self._pool.acquire() as conn:
+            async with conn.transaction():
+                row = await conn.fetchrow(
+                    """
+                    INSERT INTO collections (
+                        title, description, status, is_featured, interests, sort_order
+                    )
+                    VALUES ($1, $2, $3, $4, $5, $6)
+                    RETURNING id
+                    """,
+                    title,
+                    description,
+                    status,
+                    is_featured,
+                    interests or [],
+                    sort_order,
+                )
+                collection_id = row["id"]
+                for index, place_id in enumerate(place_ids or []):
+                    await conn.execute(
+                        """
+                        INSERT INTO collection_places (collection_id, place_id, sort_order)
+                        VALUES ($1, $2, $3)
+                        """,
+                        collection_id,
+                        place_id,
+                        index,
+                    )
+                stored = await conn.fetchrow(
+                    f"""
+                    SELECT {_COLLECTION_COLUMNS}
+                    FROM collections AS collection
+                    WHERE collection.id = $1
+                    """,
+                    collection_id,
+                )
+        return _collection_from_row(stored)
+
+    async def list_collections(self) -> list[Collection]:
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch(
+                f"""
+                SELECT {_COLLECTION_COLUMNS}
+                FROM collections AS collection
+                ORDER BY collection.sort_order ASC, collection.id ASC
+                """
+            )
+        return [_collection_from_row(row) for row in rows]
+
+    async def get_collection(self, collection_id: UUID) -> Collection | None:
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow(
+                f"""
+                SELECT {_COLLECTION_COLUMNS}
+                FROM collections AS collection
+                WHERE collection.id = $1
+                """,
+                collection_id,
+            )
+        return None if row is None else _collection_from_row(row)
+
+    async def update_collection(
+        self,
+        collection_id: UUID,
+        *,
+        title: str | None = None,
+        description: str | None = None,
+        status: str | None = None,
+        is_featured: bool | None = None,
+        interests: list[str] | None = None,
+        sort_order: int | None = None,
+        place_ids: list[UUID] | None = None,
+    ) -> Collection:
+        current = await self.get_collection(collection_id)
+        if current is None:
+            raise KeyError(collection_id)
+        async with self._pool.acquire() as conn:
+            async with conn.transaction():
+                await conn.execute(
+                    """
+                    UPDATE collections
+                    SET title = $2,
+                        description = $3,
+                        status = $4,
+                        is_featured = $5,
+                        interests = $6,
+                        sort_order = $7,
+                        updated_at = now()
+                    WHERE id = $1
+                    """,
+                    collection_id,
+                    current.title if title is None else title,
+                    current.description if description is None else description,
+                    current.status if status is None else status,
+                    current.is_featured if is_featured is None else is_featured,
+                    list(current.interests) if interests is None else interests,
+                    current.sort_order if sort_order is None else sort_order,
+                )
+                if place_ids is not None:
+                    await conn.execute(
+                        "DELETE FROM collection_places WHERE collection_id = $1",
+                        collection_id,
+                    )
+                    for index, place_id in enumerate(place_ids):
+                        await conn.execute(
+                            """
+                            INSERT INTO collection_places (collection_id, place_id, sort_order)
+                            VALUES ($1, $2, $3)
+                            """,
+                            collection_id,
+                            place_id,
+                            index,
+                        )
+        updated = await self.get_collection(collection_id)
+        assert updated is not None
+        return updated
+
+    async def delete_collection(self, collection_id: UUID) -> None:
+        async with self._pool.acquire() as conn:
+            result = await conn.execute(
+                "DELETE FROM collections WHERE id = $1",
+                collection_id,
+            )
+        if result == "DELETE 0":
+            raise KeyError(collection_id)
+
+    async def set_collection_cover(self, collection_id: UUID, cover_path: str) -> Collection:
+        async with self._pool.acquire() as conn:
+            updated = await conn.execute(
+                """
+                UPDATE collections
+                SET cover_path = $2, updated_at = now()
+                WHERE id = $1
+                """,
+                collection_id,
+                cover_path,
+            )
+            if updated == "UPDATE 0":
+                raise KeyError(collection_id)
+        collection = await self.get_collection(collection_id)
+        assert collection is not None
+        return collection

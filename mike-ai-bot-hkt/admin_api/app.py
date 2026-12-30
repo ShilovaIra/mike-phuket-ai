@@ -21,9 +21,12 @@ from admin_api.place_photos import (
     clear_place_photos,
     replace_place_photos,
 )
+from admin_api.collection_photos import attach_collection_cover, require_collection_upload_token
+from admin_api.collection_photos import router as collection_photos_router
 from admin_api.place_photos import router as place_photos_router
 from admin_api.passwords import verify_password
 from admin_api.payloads import advertiser_payload, partner_payload
+from editorial_collections import Collection
 from knowledge_base import KnowledgeBaseEntry
 from admin_api.tokens import create_access_token
 from db.store import AdminUser, SessionStore
@@ -246,6 +249,98 @@ class PlaceCategoryUpdate(BaseModel):
 class PlacePhotoIn(BaseModel):
     upload_token: str
     is_cover: bool = False
+
+
+class CollectionIn(BaseModel):
+    title: str = ""
+    description: str = ""
+    status: str = "draft"
+    is_featured: bool = False
+    interests: List[str] = []
+    sort_order: int = 0
+    place_ids: List[UUID] = []
+    cover_upload_token: Optional[str] = None
+
+
+ALLOWED_COLLECTION_STATUSES = {"draft", "published", "archived"}
+ALLOWED_COLLECTION_INTERESTS = {"beaches", "food", "walks", "viewpoints", "excursions"}
+ALLOWED_COLLECTION_TRANSITIONS = {
+    ("draft", "published"),
+    ("published", "draft"),
+    ("published", "archived"),
+    ("archived", "draft"),
+}
+
+
+def _validate_collection_write(
+    *,
+    title: str,
+    description: str,
+    status: str,
+    interests: list[str],
+    place_ids: list[UUID],
+    has_cover: bool,
+) -> None:
+    if status not in ALLOWED_COLLECTION_STATUSES:
+        raise HTTPException(status_code=400, detail="Некорректный статус подборки")
+    unknown = [item for item in interests if item not in ALLOWED_COLLECTION_INTERESTS]
+    if unknown:
+        raise HTTPException(status_code=400, detail="Некорректный интерес")
+    if status == "published":
+        if not title.strip() or not description.strip() or not has_cover or not place_ids:
+            raise HTTPException(
+                status_code=400,
+                detail="Для публикации нужны название, описание, обложка и место",
+            )
+
+
+class CollectionUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    is_featured: Optional[bool] = None
+    interests: Optional[List[str]] = None
+    sort_order: Optional[int] = None
+    place_ids: Optional[List[UUID]] = None
+    cover_upload_token: Optional[str] = None
+
+
+def _public_collection_payload(collection: Collection, storage=None) -> dict:
+    payload = _collection_payload(collection, storage)
+    return {
+        "id": payload["id"],
+        "title": payload["title"],
+        "description": payload["description"],
+        "cover_url": payload["cover_url"],
+        "is_featured": payload["is_featured"],
+        "interests": payload["interests"],
+        "sort_order": payload["sort_order"],
+        "place_ids": payload["place_ids"],
+        "place_count": len(payload["place_ids"]),
+    }
+
+
+def _collection_payload(collection: Collection, storage=None) -> dict:
+    cover_url = None
+    if collection.cover_path:
+        cover_url = (
+            storage.public_url(collection.cover_path)
+            if storage is not None
+            else collection.cover_path
+        )
+    return {
+        "id": str(collection.id),
+        "title": collection.title,
+        "description": collection.description,
+        "status": collection.status,
+        "is_featured": collection.is_featured,
+        "interests": list(collection.interests),
+        "sort_order": collection.sort_order,
+        "place_ids": [str(place_id) for place_id in collection.place_ids],
+        "cover_url": cover_url,
+        "created_at": collection.created_at.isoformat(),
+        "updated_at": collection.updated_at.isoformat(),
+    }
 
 
 class PlaceIn(BaseModel):
@@ -499,6 +594,140 @@ def create_app(
                 status_code=409, detail="Категорию используют места"
             ) from None
 
+    @app.get("/api/collections")
+    async def list_collections(
+        request: Request,
+        admin: AdminUser = Depends(require_admin),
+    ) -> list[dict]:
+        _ = admin
+        return [
+            _collection_payload(collection, request.app.state.storage)
+            for collection in await _store(request).list_collections()
+        ]
+
+    @app.post("/api/collections", status_code=201)
+    async def create_collection(
+        request: Request,
+        body: CollectionIn,
+        admin: AdminUser = Depends(require_admin),
+    ) -> dict:
+        _ = admin
+        if len(body.place_ids) != len(set(body.place_ids)):
+            raise HTTPException(status_code=400, detail="Место уже есть в подборке")
+        if body.status not in {"draft", "published"}:
+            raise HTTPException(status_code=409, detail="Нельзя изменить статус подборки")
+        _validate_collection_write(
+            title=body.title,
+            description=body.description,
+            status=body.status,
+            interests=body.interests,
+            place_ids=body.place_ids,
+            has_cover=bool(body.cover_upload_token),
+        )
+        if body.cover_upload_token:
+            require_collection_upload_token(body.cover_upload_token)
+        try:
+            created = await _store(request).create_collection(
+                title=body.title,
+                description=body.description,
+                status=body.status,
+                is_featured=body.is_featured,
+                interests=body.interests,
+                sort_order=body.sort_order,
+                place_ids=body.place_ids,
+            )
+        except asyncpg.ForeignKeyViolationError:
+            raise HTTPException(status_code=400, detail="Место не найдено") from None
+        if body.cover_upload_token:
+            try:
+                created = await attach_collection_cover(
+                    request, created.id, body.cover_upload_token
+                )
+            except HTTPException:
+                await _store(request).delete_collection(created.id)
+                raise
+        return _collection_payload(created, request.app.state.storage)
+
+    @app.get("/api/collections/{collection_id}")
+    async def get_collection(
+        request: Request,
+        collection_id: UUID,
+        admin: AdminUser = Depends(require_admin),
+    ) -> dict:
+        _ = admin
+        collection = await _store(request).get_collection(collection_id)
+        if collection is None:
+            raise HTTPException(status_code=404, detail="Подборка не найдена")
+        return _collection_payload(collection, request.app.state.storage)
+
+    @app.patch("/api/collections/{collection_id}")
+    async def update_collection(
+        request: Request,
+        collection_id: UUID,
+        body: CollectionUpdate,
+        admin: AdminUser = Depends(require_admin),
+    ) -> dict:
+        _ = admin
+        current = await _store(request).get_collection(collection_id)
+        if current is None:
+            raise HTTPException(status_code=404, detail="Подборка не найдена")
+        title = current.title if body.title is None else body.title
+        description = current.description if body.description is None else body.description
+        status = current.status if body.status is None else body.status
+        if status != current.status and (current.status, status) not in ALLOWED_COLLECTION_TRANSITIONS:
+            raise HTTPException(status_code=409, detail="Нельзя изменить статус подборки")
+        featured = current.is_featured if body.is_featured is None else body.is_featured
+        if status == "archived":
+            if body.is_featured:
+                raise HTTPException(
+                    status_code=400, detail="Архивную подборку нельзя сделать избранной"
+                )
+            featured = False
+        interests = list(current.interests) if body.interests is None else body.interests
+        place_ids = list(current.place_ids) if body.place_ids is None else body.place_ids
+        if len(place_ids) != len(set(place_ids)):
+            raise HTTPException(status_code=400, detail="Место уже есть в подборке")
+        _validate_collection_write(
+            title=title,
+            description=description,
+            status=status,
+            interests=interests,
+            place_ids=place_ids,
+            has_cover=bool(current.cover_path or body.cover_upload_token),
+        )
+        try:
+            updated = await _store(request).update_collection(
+                collection_id,
+                title=body.title,
+                description=body.description,
+                status=body.status,
+                is_featured=featured,
+                interests=body.interests,
+                sort_order=body.sort_order,
+                place_ids=body.place_ids,
+            )
+        except asyncpg.ForeignKeyViolationError:
+            raise HTTPException(status_code=400, detail="Место не найдено") from None
+        if body.cover_upload_token:
+            updated = await attach_collection_cover(
+                request, collection_id, body.cover_upload_token
+            )
+        return _collection_payload(updated, request.app.state.storage)
+
+    @app.delete("/api/collections/{collection_id}", status_code=204)
+    async def delete_collection(
+        request: Request,
+        collection_id: UUID,
+        admin: AdminUser = Depends(require_admin),
+    ) -> None:
+        _ = admin
+        current = await _store(request).get_collection(collection_id)
+        if current is None:
+            raise HTTPException(status_code=404, detail="Подборка не найдена")
+        if current.status != "draft":
+            raise HTTPException(status_code=409, detail="Удалить можно только черновик")
+        await _store(request).delete_collection(collection_id)
+
     @app.get("/api/places")
     async def list_places(
         request: Request,
@@ -519,6 +748,45 @@ def create_app(
                 )
             )
         return payloads
+
+    async def _public_collection(
+        request: Request, collection: Collection
+    ) -> dict | None:
+        visible = {place.id for place in await _store(request).list_visible_places()}
+        place_ids = tuple(place_id for place_id in collection.place_ids if place_id in visible)
+        if collection.status != "published" or not place_ids:
+            return None
+        visible_collection = Collection(
+            id=collection.id,
+            title=collection.title,
+            description=collection.description,
+            cover_path=collection.cover_path,
+            status=collection.status,
+            is_featured=collection.is_featured,
+            interests=collection.interests,
+            sort_order=collection.sort_order,
+            created_at=collection.created_at,
+            updated_at=collection.updated_at,
+            place_ids=place_ids,
+        )
+        return _public_collection_payload(visible_collection, request.app.state.storage)
+
+    @app.get("/api/catalog/collections")
+    async def list_catalog_collections(request: Request) -> list[dict]:
+        payloads = []
+        for collection in await _store(request).list_collections():
+            payload = await _public_collection(request, collection)
+            if payload is not None:
+                payloads.append(payload)
+        return payloads
+
+    @app.get("/api/catalog/collections/{collection_id}")
+    async def get_catalog_collection(request: Request, collection_id: UUID) -> dict:
+        collection = await _store(request).get_collection(collection_id)
+        payload = None if collection is None else await _public_collection(request, collection)
+        if payload is None:
+            raise HTTPException(status_code=404, detail="Подборка не найдена")
+        return payload
 
     @app.get("/api/catalog/places")
     async def list_catalog_places(request: Request) -> list[dict]:
@@ -1176,6 +1444,7 @@ def create_app(
     app.include_router(broadcasts_router)
     app.include_router(partner_logos_router)
     app.include_router(place_photos_router)
+    app.include_router(collection_photos_router)
     app.include_router(partner_dashboard_router)
     app.include_router(crm_router)
     return app

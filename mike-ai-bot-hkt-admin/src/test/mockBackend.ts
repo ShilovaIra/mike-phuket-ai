@@ -171,6 +171,22 @@ let places: {
   cover: string
 }[] = []
 
+type MockCollection = {
+  id: string
+  title: string
+  description: string
+  status: 'draft' | 'published' | 'archived'
+  is_featured: boolean
+  interests: string[]
+  sort_order: number
+  place_ids: string[]
+  cover_url: string | null
+  created_at: string
+  updated_at: string
+}
+
+let collections: MockCollection[] = []
+
 function seedPlaces() {
   return [
     {
@@ -296,6 +312,7 @@ let partnerUsers: {
 let partnerTypesListFailure: { status: number; detail: string } | null = null
 let logoUploads = new Map<string, string>()
 let photoUploads = new Map<string, string>()
+let collectionUploads = new Map<string, string>()
 let placePhotoSaveDown = false
 let logoStorageDown = false
 let logoLinkDown = false
@@ -326,6 +343,7 @@ export function resetMockBackend(): void {
   types = structuredClone(seedTypes)
   placeCategories = structuredClone(seedPlaceCategories)
   places = seedPlaces()
+  collections = []
   partners = structuredClone(seedPartners)
   knowledgeBase = seedKnowledgeBase()
   broadcasts = []
@@ -335,6 +353,7 @@ export function resetMockBackend(): void {
   partnerTypesListFailure = null
   logoUploads = new Map()
   photoUploads = new Map()
+  collectionUploads = new Map()
   placePhotoSaveDown = false
   logoStorageDown = false
   logoLinkDown = false
@@ -672,6 +691,142 @@ export function installFetchMock(): void {
     if (intervalMatch && method === 'DELETE') {
       const id = decodeURIComponent(intervalMatch[1])
       intervalBroadcasts = intervalBroadcasts.filter((item) => item.id !== id)
+      return new Response(null, { status: 204 })
+    }
+
+    if (path === '/api/collections' && method === 'GET') {
+      return json(
+        [...collections].sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id)),
+      )
+    }
+
+    if (path === '/api/collection-photos/uploads' && method === 'POST') {
+      const file = (init!.body as FormData).get('file') as File
+      if (file.size > MAX_LOGO_BYTES) return json({ detail: 'Файл больше 5 МБ' }, 400)
+      const extension = await sniffLogo(file)
+      if (!extension) return json({ detail: 'Только JPEG или PNG' }, 400)
+      const token = `collection-upload-${crypto.randomUUID()}`
+      const previewUrl = `${MOCK_CDN}/tmp/${token}.${extension}`
+      collectionUploads.set(token, extension)
+      return json({ upload_token: token, preview_url: previewUrl }, 201)
+    }
+
+    if (path === '/api/collections' && method === 'POST') {
+      const status = (body.status as MockCollection['status']) ?? 'draft'
+      const placeIds = Array.isArray(body.place_ids) ? (body.place_ids as string[]) : []
+      if (new Set(placeIds).size !== placeIds.length) {
+        return json({ detail: 'Место уже есть в подборке' }, 400)
+      }
+      if (placeIds.some((id) => !places.some((place) => place.id === id))) {
+        return json({ detail: 'Место не найдено' }, 400)
+      }
+      const coverToken = body.cover_upload_token as string | undefined
+      if (status === 'published') {
+        if (
+          !String(body.title ?? '').trim() ||
+          !String(body.description ?? '').trim() ||
+          !coverToken ||
+          placeIds.length === 0
+        ) {
+          return json({ detail: 'Для публикации нужны название, описание, обложка и место' }, 400)
+        }
+      }
+      let coverUrl: string | null = null
+      if (coverToken) {
+        const extension = collectionUploads.get(coverToken)
+        if (!extension) return json({ detail: 'Загрузка устарела, выберите файл заново' }, 400)
+        coverUrl = `${MOCK_CDN}/collections/${coverToken}.${extension}`
+      }
+      const now = new Date().toISOString()
+      const created: MockCollection = {
+        id: crypto.randomUUID(),
+        title: String(body.title ?? ''),
+        description: String(body.description ?? ''),
+        status,
+        is_featured: body.is_featured === true,
+        interests: Array.isArray(body.interests) ? (body.interests as string[]) : [],
+        sort_order: Number(body.sort_order ?? 0),
+        place_ids: placeIds,
+        cover_url: coverUrl,
+        created_at: now,
+        updated_at: now,
+      }
+      collections.push(created)
+      return json(created, 201)
+    }
+
+    const collectionMatch = path.match(/^\/api\/collections\/([^/]+)$/)
+    if (collectionMatch && method === 'GET') {
+      const id = decodeURIComponent(collectionMatch[1])
+      const current = collections.find((item) => item.id === id)
+      if (!current) return json({ detail: 'Подборка не найдена' }, 404)
+      return json(current)
+    }
+
+    if (collectionMatch && method === 'PATCH') {
+      const id = decodeURIComponent(collectionMatch[1])
+      const index = collections.findIndex((item) => item.id === id)
+      if (index < 0) return json({ detail: 'Подборка не найдена' }, 404)
+      const current = collections[index]
+      const status = (body.status as MockCollection['status'] | undefined) ?? current.status
+      const allowed: Record<MockCollection['status'], MockCollection['status'][]> = {
+        draft: ['draft', 'published'],
+        published: ['published', 'draft', 'archived'],
+        archived: ['archived', 'draft'],
+      }
+      if (!allowed[current.status].includes(status)) {
+        return json({ detail: 'Нельзя изменить статус подборки' }, 409)
+      }
+      const placeIds = Array.isArray(body.place_ids)
+        ? (body.place_ids as string[])
+        : current.place_ids
+      if (new Set(placeIds).size !== placeIds.length) {
+        return json({ detail: 'Место уже есть в подборке' }, 400)
+      }
+      if (placeIds.some((placeId) => !places.some((place) => place.id === placeId))) {
+        return json({ detail: 'Место не найдено' }, 400)
+      }
+      const coverToken = body.cover_upload_token as string | undefined
+      let coverUrl = current.cover_url
+      if (coverToken) {
+        const extension = collectionUploads.get(coverToken)
+        if (!extension) return json({ detail: 'Загрузка устарела, выберите файл заново' }, 400)
+        coverUrl = `${MOCK_CDN}/collections/${id}/${coverToken}.${extension}`
+      }
+      const title = body.title === undefined ? current.title : String(body.title)
+      const description =
+        body.description === undefined ? current.description : String(body.description)
+      if (status === 'published') {
+        if (!title.trim() || !description.trim() || !coverUrl || placeIds.length === 0) {
+          return json({ detail: 'Для публикации нужны название, описание, обложка и место' }, 400)
+        }
+      }
+      if (status === 'archived' && body.is_featured === true) {
+        return json({ detail: 'Архивную подборку нельзя сделать избранной' }, 400)
+      }
+      collections[index] = {
+        ...current,
+        title,
+        description,
+        status,
+        is_featured: status === 'archived' ? false : (body.is_featured ?? current.is_featured),
+        interests: Array.isArray(body.interests) ? (body.interests as string[]) : current.interests,
+        sort_order: body.sort_order === undefined ? current.sort_order : Number(body.sort_order),
+        place_ids: placeIds,
+        cover_url: coverUrl,
+        updated_at: new Date().toISOString(),
+      }
+      return json(collections[index])
+    }
+
+    if (collectionMatch && method === 'DELETE') {
+      const id = decodeURIComponent(collectionMatch[1])
+      const current = collections.find((item) => item.id === id)
+      if (!current) return json({ detail: 'Подборка не найдена' }, 404)
+      if (current.status !== 'draft') {
+        return json({ detail: 'Удалить можно только черновик' }, 409)
+      }
+      collections = collections.filter((item) => item.id !== id)
       return new Response(null, { status: 204 })
     }
 
