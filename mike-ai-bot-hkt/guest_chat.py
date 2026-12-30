@@ -165,10 +165,11 @@ async def send_llm(
     text: str,
     client_ip: str = "unknown",
 ) -> dict[str, Any]:
-    from bot import system_prompt
-    from knowledge_base import format_for_prompt
     from maps_links import sanitize_map_links
+    from rag.grounding import catalogue_place_ids
+    from rag.mike_service import MikeService, grounded_to_plain_text
     from tma_chat import ensure_place_search
+    import bot
 
     guest_id = await guest_id_for_token(store, token)
     if guest_id in _inflight:
@@ -178,19 +179,21 @@ async def send_llm(
     try:
         ensure_place_search()
         history = await store.get_ai_context(GUEST_CHANNEL, guest_id)
-        knowledge = format_for_prompt(await store.list_knowledge_base())
         try:
-            answer = await model(
-                [{"role": "system", "content": system_prompt(knowledge)}]
-                + history
-                + [{"role": "user", "content": text}]
+            grounded = await MikeService(store).answer(
+                text=text,
+                history=history,
+                model=model,
+                places_configured=bot.places is not None,
             )
+            answer = grounded_to_plain_text(grounded)
         except Exception as exc:
             raise MikeUnavailable from exc
 
-        lead_ready = "ЗАЯВКА_ГОТОВА" in answer
+        lead_ready = grounded.lead_ready or "ЗАЯВКА_ГОТОВА" in answer
         reply = sanitize_map_links(answer.replace("ЗАЯВКА_ГОТОВА", "").strip())
         outgoing = guest_reply_messages(reply)
+        place_ids = catalogue_place_ids(grounded.recommendations)
         await store.append_message(
             GUEST_CHANNEL,
             guest_id,
@@ -200,10 +203,12 @@ async def send_llm(
         )
         replies = []
         maps_urls = []
-        for message in outgoing:
+        for index, message in enumerate(outgoing):
             metadata: dict[str, Any] = {"kind": "llm"}
             if message["maps_url"]:
                 metadata["maps_url"] = message["maps_url"]
+            if index == len(outgoing) - 1 and place_ids:
+                metadata["places"] = place_ids
             await store.append_message(
                 GUEST_CHANNEL,
                 guest_id,
@@ -218,7 +223,7 @@ async def send_llm(
         return {
             "replies": replies,
             "maps_urls": maps_urls,
-            "places": [],
+            "places": place_ids,
             "lead_ready": lead_ready,
         }
     finally:

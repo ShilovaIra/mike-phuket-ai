@@ -96,10 +96,10 @@ def ensure_place_search() -> None:
         bot.places = PlacesClient(key)
 
 
-async def default_mike_model(messages: list[dict[str, str]]) -> str:
+async def default_mike_model(messages: list[dict[str, str]], **kwargs) -> str:
     from bot import run_model
 
-    return await run_model(messages)
+    return await run_model(messages, **kwargs)
 
 
 async def notify_admins(text: str) -> None:
@@ -138,18 +138,19 @@ async def send(
         raise ReplyInFlight
     _inflight.add(external_id)
     try:
-        from bot import system_prompt
-        from knowledge_base import format_for_prompt
+        from rag.mike_service import MikeService, grounded_to_plain_text
+        import bot
 
         ensure_place_search()
         history = await store.get_ai_context(TMA_CHANNEL, external_id)
-        knowledge = format_for_prompt(await store.list_knowledge_base())
         try:
-            answer = await model(
-                [{"role": "system", "content": system_prompt(knowledge)}]
-                + history
-                + [{"role": "user", "content": text}]
+            grounded = await MikeService(store).answer(
+                text=text,
+                history=history,
+                model=model,
+                places_configured=bot.places is not None,
             )
+            answer = grounded_to_plain_text(grounded)
         except Exception as exc:
             raise MikeUnavailable from exc
         lead_ready = "ЗАЯВКА_ГОТОВА" in answer

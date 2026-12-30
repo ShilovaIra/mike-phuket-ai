@@ -893,6 +893,14 @@ textarea.glass-field {
   color: var(--muted);
 }
 
+.roster-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .roster-add {
   border-radius: 999px;
 }

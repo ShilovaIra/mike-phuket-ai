@@ -46,7 +46,7 @@ def test_production_deploy_waits_for_pytest_on_main():
     assert "push:" in body
     assert "pull_request:" in body
     assert "- main" in body
-    assert "postgres:16" in test_workflow
+    assert "pgvector/pgvector:pg16" in test_workflow
     assert "TEST_DATABASE_URL:" in test_workflow
     assert "mike-ai-bot-hkt" in test_workflow
     assert "tests were skipped" in test_workflow

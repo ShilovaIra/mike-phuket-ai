@@ -218,3 +218,33 @@ async def test_adding_a_place_shows_map_link_and_listed_partner_referral(store):
         assert match["name"] == "Reef Divers Pier"
         assert match["maps_url"] == REEF_MAPS
         assert match["referral_url"] == "https://example.com/reef"
+
+
+@requires_db
+@pytest.mark.asyncio
+async def test_knowledge_base_list_includes_index_status_without_embeddings(store):
+    async with authed_client(store) as client:
+        created_partner = await client.post(
+            "/api/partners",
+            json={
+                "name": "Reef Divers",
+                "type": "excursions",
+                "referral_url": "https://example.com/reef",
+                "blurb": "Дайвинг у кораллов",
+                "is_active": True,
+                "sort_order": 1,
+            },
+        )
+        partner_id = created_partner.json()["id"]
+        added = await client.post("/api/knowledge-base", json={"partner_id": partner_id})
+        assert added.status_code == 201
+
+        listed = await client.get("/api/knowledge-base")
+        match = next(row for row in listed.json() if row["partner_id"] == partner_id)
+        assert match["index_status"] in {"pending", "indexed", "failed"}
+        assert "embedding" not in match
+
+        reindexed = await client.post("/api/search-index/reindex")
+        assert reindexed.status_code == 200
+        assert reindexed.json()["ok"] is True
+        assert "embedding" not in reindexed.json()

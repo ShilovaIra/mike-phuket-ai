@@ -206,6 +206,19 @@ Merge to `main`, wait for pytest, then run **Deploy production** from `main`.
 
 When you outgrow container Postgres on the Droplet, follow [STAGING.md §9](STAGING.md) / [DATABASE.md](DATABASE.md): set `DATABASE_URL` in `.env`, drop or ignore the `db` service, and run `docker compose up -d --build bot`.
 
+## Knowledge-base retrieval and pgvector
+
+Production still defaults to `postgres:16-alpine` when Postgres runs in Docker. The current app can retrieve with lexical matching if pgvector is missing. Do not change the production Postgres image, enable a managed-Postgres extension, or run a production migration without explicit approval.
+
+Before any later migration:
+
+1. Confirm whether production uses container Postgres or managed Postgres
+2. Confirm the live image or provider, and whether `CREATE EXTENSION vector` is allowed
+3. If using container Postgres, keep the existing Alpine volume and switch only to the Alpine image built from `postgres/Dockerfile`
+4. Recreate the `db` container against the existing volume, deploy the app, then backfill the search index
+
+Image rollback does not restore Postgres. Leave additive `search_documents` rows in place. Details: [RAG.md](RAG.md).
+
 ## Checklist before calling production “ready”
 
 - [ ] Droplet checkout is `main` (`git branch --show-current`)

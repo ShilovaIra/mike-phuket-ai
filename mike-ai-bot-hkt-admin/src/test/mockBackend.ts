@@ -902,7 +902,17 @@ export function installFetchMock(): void {
     }
 
     if (path === '/api/knowledge-base' && method === 'GET') {
-      return json([...knowledgeBase])
+      return json(
+        knowledgeBase.map((row) => ({
+          ...row,
+          index_status: row.in_chat ? 'indexed' : 'pending',
+          indexed_at: row.in_chat ? '2026-01-01T00:00:00Z' : null,
+        })),
+      )
+    }
+
+    if (path === '/api/search-index/reindex' && method === 'POST') {
+      return json({ ok: true, counts: { indexed: knowledgeBase.length } })
     }
 
     if (path === '/api/knowledge-base' && method === 'POST' && body?.partner_id) {

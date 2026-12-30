@@ -18,6 +18,8 @@ This guide sets up a **private staging environment** on DigitalOcean: one small 
 
 Postgres is **not** exposed to the internet — only the bot container talks to it on the internal Docker network.
 
+Staging still defaults to `postgres:16-alpine`. Knowledge-base retrieval works without pgvector through the lexical fallback. Do not change the staging Postgres image or run `CREATE EXTENSION vector` on staging without explicit approval. Required later steps are in [RAG.md](RAG.md).
+
 ---
 
 ## 1. Prerequisites (local)
@@ -399,6 +401,8 @@ When you outgrow container Postgres:
 5. `docker compose up -d --build bot`
 
 Schema still applies automatically on bot start.
+
+If you later move staging to managed Postgres, confirm that the provider offers pgvector before enabling semantic retrieval. Until then the app keeps the lexical fallback.
 
 ---
 

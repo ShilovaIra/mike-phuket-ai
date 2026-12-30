@@ -22,7 +22,7 @@ jobs:
         working-directory: mike-ai-bot-hkt
     services:
       postgres:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: mike
           POSTGRES_PASSWORD: test

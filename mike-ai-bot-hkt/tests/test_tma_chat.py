@@ -265,7 +265,7 @@ async def test_second_send_while_a_reply_is_in_flight_is_refused(store):
 @requires_db
 @pytest.mark.asyncio
 async def test_mike_hears_the_same_system_prompt_as_the_bot(store):
-    from bot import system_prompt
+    from bot import MIKE_PROMPT
 
     seen = []
 
@@ -280,7 +280,9 @@ async def test_mike_hears_the_same_system_prompt_as_the_bot(store):
             json={"text": "Привет"},
         )
 
-    assert seen[0][0] == {"role": "system", "content": system_prompt()}
+    prompt = seen[0][0]["content"]
+    assert MIKE_PROMPT in prompt
+    assert "Источник правды выбирает сервер" in prompt
     assert seen[0][-1] == {"role": "user", "content": "Привет"}
 
 
@@ -314,7 +316,7 @@ async def test_free_chat_hears_a_partner_referral_and_prefers_it_over_google(sto
     assert "Экскурсии" in prompt
     assert "Дайвинг у кораллов" in prompt
     assert "https://example.com/reef" in prompt
-    assert "Не ищи в Google" in prompt
+    assert "Не ищи места в Google" in prompt
 
 
 @requires_db
@@ -348,7 +350,7 @@ async def test_free_chat_omits_an_unlisted_partner(store):
 
 @requires_db
 @pytest.mark.asyncio
-async def test_free_chat_keeps_an_active_place_when_its_partner_is_unlisted(store):
+async def test_free_chat_hides_an_active_place_when_its_partner_is_unlisted(store):
     partner = await store.create_partner(
         name="Hidden Divers",
         type="excursions",
@@ -384,8 +386,8 @@ async def test_free_chat_keeps_an_active_place_when_its_partner_is_unlisted(stor
         )
 
     prompt = seen[0][0]["content"]
-    assert "Reef Divers Pier" in prompt
-    assert "https://maps.example/reef" in prompt
+    assert "Reef Divers Pier" not in prompt
+    assert "https://maps.example/reef" not in prompt
     assert "https://example.com/hidden" not in prompt
 
 
@@ -413,7 +415,7 @@ async def test_mike_can_search_places_when_the_key_is_set(store, monkeypatch):
     finally:
         bot.places = previous
 
-    assert "У тебя есть поиск реальных мест" in seen[0][0]["content"]
+    assert "Можно вызвать find_places" in seen[0][0]["content"]
 
 
 @requires_db

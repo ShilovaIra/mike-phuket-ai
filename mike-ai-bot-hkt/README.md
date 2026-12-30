@@ -40,6 +40,10 @@ python scripts/diag_maps_links.py --runs 4
 
 See **[docs/DATABASE.md](docs/DATABASE.md)** for schema, cutover from RAM export, and tests.
 
+## Knowledge-base-first answers
+
+See **[docs/RAG.md](docs/RAG.md)** for retrieval, pgvector, indexing, and the lexical fallback.
+
 Quick cutover:
 
 ```bash

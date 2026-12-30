@@ -12,6 +12,18 @@ export type KnowledgeBaseEntry = {
   maps_url: string
   contacts?: { kind: string; label: string; url: string }[]
   in_chat: boolean
+  index_status?: 'pending' | 'indexed' | 'failed'
+  indexed_at?: string | null
+}
+
+const INDEX_LABEL: Record<string, string> = {
+  indexed: 'В индексе',
+  pending: 'Ожидает',
+  failed: 'Ошибка',
+}
+
+export function indexStatusLabel(status?: string): string {
+  return INDEX_LABEL[status ?? ''] ?? 'Ожидает'
 }
 
 export const knowledgeBaseApi = {
@@ -35,5 +47,10 @@ export const knowledgeBaseApi = {
   async remove(id: string): Promise<void> {
     const response = await apiFetch(`/api/knowledge-base/${id}`, { method: 'DELETE' })
     if (!response.ok) throw new Error('Не удалось удалить из базы знаний')
+  },
+
+  async reindex(): Promise<void> {
+    const response = await apiFetch('/api/search-index/reindex', { method: 'POST' })
+    if (!response.ok) throw new Error('Не удалось обновить индекс')
   },
 }
