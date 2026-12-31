@@ -19,6 +19,7 @@ INTENT_PLACE = "place_recommendation"
 INTENT_SERVICE = "service_recommendation"
 INTENT_INFO = "general_information"
 INTENT_REAL_ESTATE = "real_estate"
+INTENT_OUT_OF_SCOPE = "out_of_scope"
 INTENT_OTHER = "other"
 
 
@@ -33,6 +34,7 @@ class QueryAnalysis:
     specific_name: str | None = None
     requires_retrieval: bool = False
     raw_query: str = ""
+    follow_up: bool = False
 
 
 @dataclass

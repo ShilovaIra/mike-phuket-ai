@@ -10,8 +10,10 @@ from rag.models import (
     SOURCE_GOOGLE,
     Candidate,
     GroundedAnswer,
+    QueryAnalysis,
     Recommendation,
 )
+from rag.retriever import _category_match
 
 logger = logging.getLogger(__name__)
 
@@ -48,9 +50,20 @@ def _extract_json(text: str) -> dict[str, Any] | None:
         return data if isinstance(data, dict) else None
 
 
+def recommendation_fits_request(candidate: Candidate, analysis: QueryAnalysis | None) -> bool:
+    if analysis is None:
+        return True
+    if analysis.category and not _category_match(analysis.category, candidate):
+        return False
+    if analysis.area and candidate.area_match is False:
+        return False
+    return True
+
+
 def validate_recommendations(
     raw_items: list[dict[str, Any]],
     candidates: list[Candidate],
+    analysis: QueryAnalysis | None = None,
 ) -> tuple[list[Recommendation], int]:
     allowed = {(item.entity_type, str(item.entity_id)): item for item in candidates}
     accepted: list[Recommendation] = []
@@ -64,7 +77,7 @@ def validate_recommendations(
         entity_id = str(item.get("entity_id") or "")
         key = (entity_type, entity_id)
         candidate = allowed.get(key)
-        if candidate is None:
+        if candidate is None or not recommendation_fits_request(candidate, analysis):
             invalid += 1
             logger.info("invalid_recommendation_id", extra={"entity_type": entity_type})
             continue
@@ -73,10 +86,6 @@ def validate_recommendations(
         seen.add(key)
         accepted.append(_from_candidate(candidate, str(item.get("reason") or "")))
     return accepted, invalid
-
-
-def recommendations_from_candidates(candidates: list[Candidate]) -> list[Recommendation]:
-    return [_from_candidate(item, "") for item in candidates]
 
 
 def _from_candidate(candidate: Candidate, reason: str) -> Recommendation:

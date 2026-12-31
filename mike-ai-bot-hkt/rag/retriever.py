@@ -206,6 +206,8 @@ class KnowledgeRetriever:
             )
             candidate.area_match = _area_match(analysis.area, candidate.searchable_text)
             candidate.relevance = max(candidate.lexical_score, candidate.semantic_score)
+            if analysis.category and _category_match(analysis.category, candidate):
+                candidate.relevance = max(candidate.relevance, LEXICAL_THRESHOLD)
             if candidate.name.lower() in query.lower():
                 candidate.relevance = max(candidate.relevance, 0.95)
 

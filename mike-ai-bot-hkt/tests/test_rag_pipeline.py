@@ -107,7 +107,18 @@ async def test_catalogue_restaurant_is_used_when_knowledge_base_has_no_match(sto
     )
 
     async def model(messages, **kwargs):
-        return "Попробуйте Rawai Seafood."
+        return json.dumps(
+            {
+                "answer": "Попробуйте Rawai Seafood.",
+                "recommendations": [
+                    {
+                        "source": "catalogue",
+                        "entity_type": "place",
+                        "entity_id": str(place.id),
+                    }
+                ],
+            }
+        )
 
     result = await MikeService(store).answer(
         text="Посоветуй ресторан на Раваи.",
@@ -167,7 +178,23 @@ async def test_patong_advertiser_is_not_chosen_for_rawai_request(store):
     )
 
     async def model(messages, **kwargs):
-        return "Ок"
+        return json.dumps(
+            {
+                "answer": "Попробуйте Rawai Kitchen.",
+                "recommendations": [
+                    {
+                        "source": "knowledge_base",
+                        "entity_type": "advertiser",
+                        "entity_id": str(advertiser.id),
+                    },
+                    {
+                        "source": "catalogue",
+                        "entity_type": "place",
+                        "entity_id": str(rawai.id),
+                    },
+                ],
+            }
+        )
 
     result = await MikeService(store).answer(
         text="Посоветуй ресторан на Раваи.",
@@ -180,6 +207,7 @@ async def test_patong_advertiser_is_not_chosen_for_rawai_request(store):
     assert "Patong Grill" not in names
     assert "Rawai Kitchen" in names
     assert str(rawai.id) in {item.place_id for item in result.recommendations}
+    assert "Patong Grill" not in result.text
 
 
 @requires_db
@@ -394,7 +422,18 @@ async def test_guest_llm_returns_catalogue_place_uuid(store):
     )
 
     async def model(messages, **kwargs):
-        return "Попробуйте Rawai Seafood."
+        return json.dumps(
+            {
+                "answer": "Попробуйте Rawai Seafood.",
+                "recommendations": [
+                    {
+                        "source": "catalogue",
+                        "entity_type": "place",
+                        "entity_id": str(place.id),
+                    }
+                ],
+            }
+        )
 
     async with guest_client(store, model=model) as client:
         token = (await client.post("/api/guest/session")).json()["token"]

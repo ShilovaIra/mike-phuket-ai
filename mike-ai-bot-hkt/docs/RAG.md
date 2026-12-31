@@ -11,6 +11,8 @@ Mike selects recommendation sources on the server. The Telegram bot, Mini App, a
 
 Visibility matches the public catalogue: an active place is recommendable only when its partner or advertiser is also active. Standalone partners and advertisers must be active. Retrieval re-checks live rows, so a stale embedding cannot revive a hidden record.
 
+The current user message sets intent and category. Earlier turns are used only for an ambiguous follow-up. Real-estate lead instructions are added only for an explicit residential housing request. Jobs, hotel booking, commercial property, and other unsupported requests are classified as `out_of_scope` and get a predefined reply without retrieval, Google search, or lead collection. A hotel name used as a landmark, or a cafe for remote work, stays a place recommendation. If the model returns no validated recommendations, the server does not append other catalogue places.
+
 ## PostgreSQL and pgvector
 
 Local and CI need PostgreSQL 16 with pgvector.
