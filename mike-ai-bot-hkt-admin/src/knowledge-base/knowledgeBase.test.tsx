@@ -113,6 +113,20 @@ test('a place row prefers its photo, then the linked partner logo', async () => 
   )
 })
 
+test('knowledge base shows index status and can refresh the index', async () => {
+  const user = userEvent.setup()
+  await renderAuthed('/knowledge-base')
+
+  expect(await screen.findByRole('columnheader', { name: 'Индекс' })).toBeInTheDocument()
+  const listed = (await screen.findByText('Money Shop')).closest('tr')!
+  expect(listed).toHaveTextContent('В индексе')
+  const hidden = (await screen.findByText('Ex24.pro')).closest('tr')!
+  expect(hidden).toHaveTextContent('Ожидает')
+
+  await user.click(screen.getByRole('button', { name: 'Обновить индекс' }))
+  expect(await screen.findByText('Money Shop')).toBeInTheDocument()
+})
+
 test('a place without a photo uses the linked partner logo', async () => {
   setPartnerLogoUrl(ISLAND, 'https://cdn-test.mikephuketai.com/island.png')
   await renderAuthed('/knowledge-base')

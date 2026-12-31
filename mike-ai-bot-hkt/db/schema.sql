@@ -752,3 +752,48 @@ CREATE INDEX IF NOT EXISTS collection_places_place
 
 CREATE INDEX IF NOT EXISTS collection_places_collection_sort
     ON collection_places (collection_id, sort_order);
+
+-- pgvector is optional: current staging/production images may not ship it yet.
+DO $$
+BEGIN
+    CREATE EXTENSION IF NOT EXISTS vector;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE NOTICE 'pgvector is unavailable; lexical retrieval fallback will be used';
+END $$;
+
+CREATE TABLE IF NOT EXISTS search_documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    source_type TEXT NOT NULL
+        CHECK (source_type IN (
+            'knowledge_base_place',
+            'knowledge_base_partner',
+            'knowledge_base_advertiser',
+            'catalogue_place'
+        )),
+    source_id UUID NOT NULL,
+    knowledge_base_id UUID REFERENCES knowledge_base (id) ON DELETE SET NULL,
+    searchable_text TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    embedding_model TEXT,
+    embedding_status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (embedding_status IN ('pending', 'indexed', 'failed')),
+    embedding_error TEXT,
+    indexed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (source_type, source_id)
+);
+
+CREATE INDEX IF NOT EXISTS search_documents_source
+    ON search_documents (source_type, source_id);
+
+CREATE INDEX IF NOT EXISTS search_documents_status
+    ON search_documents (embedding_status);
+
+CREATE INDEX IF NOT EXISTS search_documents_kb
+    ON search_documents (knowledge_base_id);
+
+CREATE INDEX IF NOT EXISTS search_documents_fts
+    ON search_documents
+    USING GIN (to_tsvector('simple', searchable_text));

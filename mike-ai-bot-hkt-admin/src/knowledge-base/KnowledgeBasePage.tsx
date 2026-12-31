@@ -5,7 +5,7 @@ import { partnersApi, type Partner } from '../partners/partnersApi'
 import { placeCategoriesApi, type PlaceCategory } from '../place-categories/placeCategoriesApi'
 import { placesApi, type Place } from '../places/placesApi'
 import { Icon } from '../shell/icons'
-import { knowledgeBaseApi, type KnowledgeBaseEntry } from './knowledgeBaseApi'
+import { indexStatusLabel, knowledgeBaseApi, type KnowledgeBaseEntry } from './knowledgeBaseApi'
 
 type Choice = { value: string; label: string }
 
@@ -152,15 +152,32 @@ export function KnowledgeBasePage() {
           <h1>База знаний</h1>
           <p>Справочная информация: партнёры, ссылки и полезные ресурсы</p>
         </div>
-        <button
-          type="button"
-          className="ice-button roster-add"
-          disabled={entries === null}
-          onClick={() => setAdding(true)}
-        >
-          <Icon name="plus" size={16} />
-          Добавить запись
-        </button>
+        <div className="roster-head-actions">
+          <button
+            type="button"
+            className="ice-button"
+            disabled={entries === null}
+            onClick={async () => {
+              try {
+                await knowledgeBaseApi.reindex()
+                await reload()
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Не удалось обновить индекс')
+              }
+            }}
+          >
+            Обновить индекс
+          </button>
+          <button
+            type="button"
+            className="ice-button roster-add"
+            disabled={entries === null}
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="plus" size={16} />
+            Добавить запись
+          </button>
+        </div>
       </div>
 
       <section className="glass-pane roster-card" aria-label="Список базы знаний">
@@ -212,13 +229,14 @@ export function KnowledgeBasePage() {
                   <th scope="col">Вид</th>
                   <th scope="col">Ссылка</th>
                   <th scope="col">В чате</th>
+                  <th scope="col">Индекс</th>
                   <th scope="col">Действия</th>
                 </tr>
               </thead>
               <tbody>
                 {visible.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="roster-empty">
+                    <td colSpan={6} className="roster-empty">
                       {entries.length === 0
                         ? 'Записей пока нет. Добавьте партнёра или место кнопкой выше.'
                         : 'Ничего не найдено. Измените поиск или фильтр.'}
@@ -257,6 +275,19 @@ export function KnowledgeBasePage() {
                         <td>
                           <span className={entry.in_chat ? 'status-pill is-on' : 'status-pill is-off'}>
                             {entry.in_chat ? 'Да' : 'Нет'}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className={
+                              entry.index_status === 'indexed'
+                                ? 'status-pill is-on'
+                                : entry.index_status === 'failed'
+                                  ? 'status-pill is-off'
+                                  : 'status-pill is-quiet'
+                            }
+                          >
+                            {indexStatusLabel(entry.index_status)}
                           </span>
                         </td>
                         <td className="roster-actions is-pair">

@@ -48,6 +48,7 @@ TRUNCATE TABLE
     place_map_opens,
     partner_access,
     partner_users,
+    search_documents,
     knowledge_base,
     advertiser_favourites,
     advertisers,

@@ -48,6 +48,8 @@ Tests exercise **only** this interface (see `tests/`).
 
 SQL lives in `db/schema.sql`. Applied automatically on `SessionStore.create()` and in tests.
 
+Search documents for knowledge-base-first retrieval live in `search_documents`. pgvector is optional; see [RAG.md](RAG.md).
+
 Indexes that matter for the hot path:
 
 - `one_active_conversation_per_user` — partial unique on `user_id WHERE status = 'active'`

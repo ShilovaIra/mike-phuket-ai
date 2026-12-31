@@ -881,6 +881,9 @@ def create_app(
         except asyncpg.UniqueViolationError:
             raise HTTPException(status_code=409, detail="Это место уже есть") from None
         assets = await attach_place_photos(request, created.id, body.photos or [])
+        from rag.indexer import safe_refresh
+
+        await safe_refresh(store)
         return _place_payload(created, category.slug, assets, request.app.state.storage)
 
     @app.patch("/api/places/{place_id}")
@@ -931,6 +934,9 @@ def create_app(
             assets = await replace_place_photos(request, place_id, body.photos)
         else:
             assets = await clear_place_photos(request, place_id)
+        from rag.indexer import safe_refresh
+
+        await safe_refresh(store)
         return _place_payload(updated, category.slug, assets, request.app.state.storage)
 
     @app.get("/api/partners")
@@ -957,6 +963,9 @@ def create_app(
             is_active=body.is_active,
             sort_order=body.sort_order,
         )
+        from rag.indexer import safe_refresh
+
+        await safe_refresh(_store(request))
         return partner_payload(created, request.app.state.storage)
 
     @app.post("/api/advertisers", status_code=201)
@@ -976,6 +985,9 @@ def create_app(
             phone=body.phone,
             sort_order=body.sort_order,
         )
+        from rag.indexer import safe_refresh
+
+        await safe_refresh(_store(request))
         return advertiser_payload(created, request.app.state.storage)
 
     @app.get("/api/advertisers")
@@ -1012,6 +1024,9 @@ def create_app(
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="Рекламодатель не найден") from None
+        from rag.indexer import safe_refresh
+
+        await safe_refresh(_store(request))
         return advertiser_payload(updated, request.app.state.storage)
 
     @app.delete("/api/advertisers/{advertiser_id}", status_code=204)
@@ -1046,6 +1061,9 @@ def create_app(
             )
         except KeyError:
             raise HTTPException(status_code=404, detail="Партнёр не найден") from None
+        from rag.indexer import safe_refresh
+
+        await safe_refresh(_store(request))
         return partner_payload(updated, request.app.state.storage)
 
     @app.get("/api/knowledge-base")
@@ -1054,8 +1072,20 @@ def create_app(
         admin: AdminUser = Depends(require_admin),
     ) -> list[dict]:
         _ = admin
-        entries = await _store(request).list_knowledge_base()
-        return [_knowledge_base_payload(entry) for entry in entries]
+        store = _store(request)
+        entries = await store.list_knowledge_base()
+        from rag.indexer import index_status_for_kb, safe_refresh
+
+        await safe_refresh(store)
+        statuses = await index_status_for_kb(store)
+        payload = []
+        for entry in entries:
+            item = _knowledge_base_payload(entry)
+            status = statuses.get(str(entry.id), {})
+            item["index_status"] = status.get("index_status") or "pending"
+            item["indexed_at"] = status.get("indexed_at")
+            payload.append(item)
+        return payload
 
     @app.post("/api/knowledge-base", status_code=201)
     async def add_knowledge_base_entry(
@@ -1080,6 +1110,9 @@ def create_app(
                 entry = await store.add_knowledge_base_partner(partner_id)
         except asyncpg.UniqueViolationError:
             raise HTTPException(status_code=409, detail="Уже в базе знаний") from None
+        from rag.indexer import safe_refresh
+
+        await safe_refresh(store)
         return _knowledge_base_payload(entry)
 
     @app.delete("/api/knowledge-base/{entry_id}", status_code=204)
@@ -1089,7 +1122,24 @@ def create_app(
         admin: AdminUser = Depends(require_admin),
     ) -> None:
         _ = admin
-        await _store(request).delete_knowledge_base_entry(entry_id)
+        store = _store(request)
+        await store.delete_knowledge_base_entry(entry_id)
+        from rag.indexer import safe_refresh
+
+        await safe_refresh(store)
+
+
+    @app.post("/api/search-index/reindex")
+    async def reindex_search_documents(
+        request: Request,
+        admin: AdminUser = Depends(require_admin),
+    ) -> dict:
+        _ = admin
+        from rag.embeddings import embedder_from_env
+        from rag.indexer import refresh_all
+
+        counts = await refresh_all(_store(request), embedder_from_env())
+        return {"ok": True, "counts": counts}
 
     def _tma_init_data(authorization: Optional[str]) -> str:
         if not authorization or not authorization.startswith("tma "):

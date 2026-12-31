@@ -10,6 +10,12 @@ import asyncpg
 
 from db.migrate import apply_schema_pool
 from knowledge_base import KnowledgeBaseEntry
+from visibility import (
+    VISIBLE_ADVERTISER_SQL,
+    VISIBLE_PARTNER_SQL,
+    VISIBLE_PLACE_SQL,
+    visible_place_sql,
+)
 from advertisers import Advertiser
 from partners import Partner, PartnerType
 from editorial_collections import Collection
@@ -230,7 +236,7 @@ def _knowledge_base_entry(row: asyncpg.Record) -> KnowledgeBaseEntry:
     )
 
 
-_KNOWLEDGE_BASE_ROWS = """
+_KNOWLEDGE_BASE_ROWS = f"""
 SELECT knowledge_base.id,
        knowledge_base.partner_id,
        knowledge_base.place_id,
@@ -244,7 +250,13 @@ SELECT knowledge_base.id,
            partner_type.topic_label,
            CASE WHEN advertiser.id IS NOT NULL THEN 'Рекламодатель' ELSE '' END
        ) AS kind,
-       COALESCE(place.is_active, partner.is_active, advertiser.is_active) AS is_visible,
+       CASE
+           WHEN place.id IS NOT NULL THEN
+               {visible_place_sql(partner="place_owner_partner", advertiser="place_owner_advertiser")}
+           WHEN partner.id IS NOT NULL THEN {VISIBLE_PARTNER_SQL}
+           WHEN advertiser.id IS NOT NULL THEN {VISIBLE_ADVERTISER_SQL}
+           ELSE false
+       END AS is_visible,
        COALESCE(advertiser.whatsapp, '') AS whatsapp,
        COALESCE(advertiser.telegram, '') AS telegram,
        COALESCE(advertiser.site, '') AS site,
@@ -257,6 +269,10 @@ LEFT JOIN place_categories AS category ON category.id = place.category_id
 LEFT JOIN partners AS place_partner
     ON place_partner.id = place.partner_id
    AND place_partner.is_active
+LEFT JOIN partners AS place_owner_partner
+    ON place_owner_partner.id = place.partner_id
+LEFT JOIN advertisers AS place_owner_advertiser
+    ON place_owner_advertiser.id = place.advertiser_id
 LEFT JOIN advertisers AS advertiser ON advertiser.id = knowledge_base.advertiser_id
 """
 
@@ -1967,7 +1983,7 @@ class SessionStore:
     async def list_visible_places(self) -> list[Place]:
         async with self._pool.acquire() as conn:
             rows = await conn.fetch(
-                """
+                f"""
                 SELECT place.id, place.name, place.category_id, place.partner_id,
                        place.advertiser_id, place.google_place_id, place.latitude,
                        place.longitude, place.blurb, place.is_active, place.maps_url,
@@ -1975,9 +1991,7 @@ class SessionStore:
                 FROM places AS place
                 LEFT JOIN partners AS partner ON partner.id = place.partner_id
                 LEFT JOIN advertisers AS advertiser ON advertiser.id = place.advertiser_id
-                WHERE place.is_active
-                  AND (place.partner_id IS NULL OR partner.is_active)
-                  AND (place.advertiser_id IS NULL OR advertiser.is_active)
+                WHERE {VISIBLE_PLACE_SQL}
                 ORDER BY place.mike_recommends DESC, place.name ASC
                 """
             )
@@ -2895,6 +2909,8 @@ class SessionStore:
                     item["place_id"] = metadata["place_id"]
                 if metadata.get("maps_url"):
                     item["maps_url"] = metadata["maps_url"]
+                if metadata.get("places"):
+                    item["places"] = metadata["places"]
                 messages.append(item)
             return messages
 

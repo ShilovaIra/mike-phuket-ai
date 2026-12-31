@@ -33,7 +33,6 @@ from telegram.error import BadRequest, Forbidden, TelegramError
 
 from db.store import SessionStore
 from db.url import resolve_database_url
-from knowledge_base import format_for_prompt
 from partner_dashboard.offers import wrap_partners_for_channel_user
 from partners import (
     PartnerCard,
@@ -88,8 +87,8 @@ FIND_PLACES_TOOL = {
     "name": "find_places",
     "description": (
         "Search real places on Phuket (restaurants, cafes, beaches, bars, shops) "
-        "in Google Maps. Call this before naming a specific place or giving any "
-        "map link. Returns real names, addresses and working map links."
+        "in Google Maps. Use this only when the server says internal records are "
+        "insufficient. Returns real names, addresses and working map links."
     ),
     "parameters": {
         "type": "object",
@@ -181,8 +180,8 @@ https://www.google.com/maps/search/?api=1&query=НАЗВАНИЕ+МЕСТА+Phuk
 PLACE_SEARCH_PROMPT = """
 У тебя есть поиск реальных мест на Пхукете в Google Картах.
 
-Не называй конкретное заведение по памяти. Когда нужен конкретный ресторан,
-кафе, бар, пляж или магазин — сначала найди его поиском и говори только о том,
+Вызывай поиск только если во внутренних записях нет подходящего места.
+Не называй конкретное заведение по памяти. Если поиск нужен, говори только о том,
 что вернул поиск.
 
 Ссылку давай ровно ту, что пришла в поле maps_url, символ в символ.
@@ -483,9 +482,9 @@ async def find_places(arguments: dict) -> dict:
 TOOL_IMPLEMENTATIONS = {"find_places": find_places}
 
 
-async def run_model(messages: list[dict]) -> str:
+async def run_model(messages: list[dict], *, allow_place_search: bool = True) -> str:
     """Ask the model, servicing any tool calls it makes along the way."""
-    tools = [FIND_PLACES_TOOL] if places is not None else []
+    tools = [FIND_PLACES_TOOL] if places is not None and allow_place_search else []
     conversation = list(messages)
 
     for _ in range(MAX_TOOL_ROUNDS):
@@ -545,14 +544,20 @@ async def ask_openai(
     )
 
     history = await store.get_ai_context(CHANNEL, tid)
-    knowledge = format_for_prompt(await store.list_knowledge_base())
-    messages = [{"role": "system", "content": system_prompt(knowledge)}] + history
 
     await update.message.reply_text("Думаю как местный 😎")
 
     new_lead = False
     try:
-        answer = await run_model(messages)
+        from rag.mike_service import MikeService, grounded_to_plain_text
+
+        grounded = await MikeService(store).answer(
+            text=user_text,
+            history=history,
+            model=run_model,
+            places_configured=places is not None,
+        )
+        answer = grounded_to_plain_text(grounded)
 
         lead_ready = "ЗАЯВКА_ГОТОВА" in answer
         outgoing = place_messages(
